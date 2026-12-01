@@ -1,9 +1,17 @@
 import { Outlet } from 'react-router';
+import Navbar from './Navbar';
+import Footer from './Footer';
 
-export default function Layout() {
+const  Layout= ()=> {
   return (
     <div>
-      <Outlet />
+      <Navbar/>
+      <main>
+        <Outlet />
+      </main>
+      <Footer/>
     </div>
   );
 }
+
+export default Layout;
