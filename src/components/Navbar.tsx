@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 
 function NavbarApp() { 
-  // Estado simple para abrir/cerrar el menú en celulares
+
   const [isOpen, setIsOpen] = useState(false);
 
   return (
