@@ -1,15 +1,15 @@
 import { Outlet } from 'react-router';
-import Navbar from './Navbar';
+import NavbarApp from './Navbar';
 import Footer from './Footer';
 
-const  Layout= ()=> {
+function Layout() {
   return (
-    <div>
-      <Navbar/>
-      <main>
+    <div className="min-h-screen flex flex-col justify-between">
+      <NavbarApp />
+      <main className="flex-grow">
         <Outlet />
       </main>
-      <Footer/>
+      <Footer />
     </div>
   );
 }
