@@ -6,7 +6,7 @@ function Layout() {
   return (
     <div className="min-h-screen flex flex-col justify-between">
       <NavbarApp />
-      <main className="flex-grow">
+      <main className="grow">
         <Outlet />
       </main>
       <FooterApp />
