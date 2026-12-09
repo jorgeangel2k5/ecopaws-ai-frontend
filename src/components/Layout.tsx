@@ -1,6 +1,6 @@
 import { Outlet } from 'react-router';
 import NavbarApp from './Navbar';
-import Footer from './Footer';
+import FooterApp from './Footer';
 
 function Layout() {
   return (
@@ -9,7 +9,7 @@ function Layout() {
       <main className="flex-grow">
         <Outlet />
       </main>
-      <Footer />
+      <FooterApp />
     </div>
   );
 }
