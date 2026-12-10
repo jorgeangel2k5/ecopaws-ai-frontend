@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import logoEcoPaws from "../assets/imagenes/logo-ecopaws.jpg";
 
 function NavbarApp() {
   const [isOpen, setIsOpen] = useState(false);
@@ -7,69 +8,72 @@ function NavbarApp() {
 
   return (
     <header className="bg-zinc-900 text-white border-b border-zinc-800">
-      <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-        <Link to="/" className="text-xl font-bold text-amber-500">
-          EcoPaws AI
-        </Link>
+      <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between gap-4">
+      <Link
+  to="/"
+  className="flex items-center gap-2.5 shrink-0 text-amber-500 hover:text-amber-400 transition-colors"
+>
+  <img
+    src={logoEcoPaws}
+    alt="EcoPaws IA Logo"
+    className="w-11 h-11 object-cover rounded-full block ring-1 ring-amber-500/50"
+  />
+  <span className="text-lg font-bold tracking-tight whitespace-nowrap">
+    EcoPaws <span className="text-white">IA</span>
+  </span>
+</Link>
 
-        <nav className="hidden md:flex items-center gap-6">
+        <nav className="hidden md:flex items-center gap-6 leading-none">
           <Link
             to="/"
-            className="text-sm font-medium hover:text-amber-400 transition-colors"
+            className="text-sm font-medium hover:text-amber-400 transition-colors whitespace-nowrap"
           >
             Inicio
           </Link>
           <Link
             to="/sobre-nosotros"
-            className="text-sm font-medium hover:text-amber-400 transition-colors"
+            className="text-sm font-medium hover:text-amber-400 transition-colors whitespace-nowrap"
           >
             Sobre Nosotros
           </Link>
-
-          {isLoggedIn && (
-            <>
-              <Link
-                to="/adoptar"
-                className="text-sm font-medium hover:text-amber-400 transition-colors"
-              >
-                Adoptar
-              </Link>
-
-              <Link
-                to="/como-ayudar"
-                className="text-sm font-medium hover:text-amber-400 transition-colors"
-              >
-                Como Ayudar
-              </Link>
-
-              <Link
-                to="/donar"
-                className="text-sm font-medium hover:text-amber-400 transition-colors"
-              >
-                Donar
-              </Link>
-            </>
-          )}
+          <Link
+            to="/adoptar"
+            className="text-sm font-medium hover:text-amber-400 transition-colors whitespace-nowrap"
+          >
+            Adoptar
+          </Link>
+          <Link
+            to="/como-ayudar"
+            className="text-sm font-medium hover:text-amber-400 transition-colors whitespace-nowrap"
+          >
+            Como Ayudar
+          </Link>
+          <Link
+            to="/donar"
+            className="text-sm font-medium hover:text-amber-400 transition-colors whitespace-nowrap"
+          >
+            Donar
+          </Link>
 
           {isLoggedIn ? (
             <button
               onClick={() => setIsLoggedIn(false)}
-              className="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold px-3 py-1.5 text-xs rounded transition-colors"
+              className="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold px-3 py-2 text-xs rounded transition-colors whitespace-nowrap cursor-pointer"
             >
               Cerrar Sesion
             </button>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <Link
                 to="/registro"
-                className="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold px-3 py-1.5 text-xs rounded transition-colors"
+                className="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold px-3 py-2 text-xs rounded transition-colors whitespace-nowrap"
               >
                 Registrarse
               </Link>
 
               <Link
                 to="/iniciar-sesion"
-                className="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold px-3 py-1.5 text-xs rounded transition-colors"
+                className="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold px-3 py-2 text-xs rounded transition-colors whitespace-nowrap"
               >
                 Login
               </Link>
@@ -79,7 +83,8 @@ function NavbarApp() {
 
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="md:hidden text-zinc-300 hover:text-amber-500 focus:outline-none text-2xl"
+          className="md:hidden text-zinc-300 hover:text-amber-500 focus:outline-none text-2xl leading-none shrink-0"
+          aria-label="Menú"
         >
           {isOpen ? "✕" : "☰"}
         </button>
@@ -101,51 +106,44 @@ function NavbarApp() {
           >
             Sobre Nosotros
           </Link>
+          <Link
+            to="/adoptar"
+            onClick={() => setIsOpen(false)}
+            className="text-sm font-medium hover:text-amber-400 transition-colors"
+          >
+            Adoptar
+          </Link>
+          <Link
+            to="/como-ayudar"
+            onClick={() => setIsOpen(false)}
+            className="text-sm font-medium hover:text-amber-400 transition-colors"
+          >
+            Como Ayudar
+          </Link>
+          <Link
+            to="/donar"
+            onClick={() => setIsOpen(false)}
+            className="text-sm font-medium hover:text-amber-400 transition-colors"
+          >
+            Donar
+          </Link>
 
-          {isLoggedIn && (
-            <>
-              <Link
-                to="/adoptar"
-                onClick={() => setIsOpen(false)}
-                className="text-sm font-medium hover:text-amber-400 transition-colors"
-              >
-                Adoptar
-              </Link>
-
-              <Link
-                to="/como-ayudar"
-                onClick={() => setIsOpen(false)}
-                className="text-sm font-medium hover:text-amber-400 transition-colors"
-              >
-                Como Ayudar
-              </Link>
-
-              <Link
-                to="/donar"
-                onClick={() => setIsOpen(false)}
-                className="text-sm font-medium hover:text-amber-400 transition-colors"
-              >
-                Donar
-              </Link>
-            </>
-          )}
-
-         {isLoggedIn ? (
+          {isLoggedIn ? (
             <button
               onClick={() => {
                 setIsLoggedIn(false);
                 setIsOpen(false);
               }}
-              className="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold px-3 py-1 text-xs rounded w-fit"
+              className="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold px-3 py-1.5 text-xs rounded w-fit"
             >
               Cerrar Sesion
             </button>
           ) : (
-            <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-2 pt-1">
               <Link
                 to="/registro"
                 onClick={() => setIsOpen(false)}
-                className="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold px-3 py-1 text-xs rounded w-fit"
+                className="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold px-3 py-1.5 text-xs rounded w-fit"
               >
                 Registrarse
               </Link>
@@ -153,12 +151,11 @@ function NavbarApp() {
               <Link
                 to="/iniciar-sesion"
                 onClick={() => setIsOpen(false)}
-                className="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold px-3 py-1 text-xs rounded w-fit"
+                className="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold px-3 py-1.5 text-xs rounded w-fit"
               >
                 Login
               </Link>
             </div>
-          
           )}
         </nav>
       )}
