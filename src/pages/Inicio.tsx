@@ -28,16 +28,14 @@ function Inicio() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-7 max-w-3xl">
             <span className="inline-block px-3 py-1 mb-6 text-xs font-semibold tracking-wider uppercase rounded-full bg-amber-200/80 text-amber-900 border border-amber-300">
-              Adopción responsable y rescate animal
+              Adopción responsable y bienestar animal
             </span>
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-zinc-900 leading-tight">
               Un hogar para cada huella,{' '}
               <span className="text-amber-600">una segunda oportunidad.</span>
             </h1>
             <p className="mt-6 text-lg text-zinc-700 leading-relaxed">
-              En EcoPaws conectamos mascotas rescatadas con familias comprometidas.
-              Explorá perfiles verificados, conocé sus historias y encontrá a tu
-              próximo compañero de vida.
+              En EcoPaws IA conectamos mascotas que buscan un hogar con familias comprometidas. Explorá perfiles verificados, conocé sus historias y encontrá a tu próximo compañero de vida.
             </p>
             <div className="mt-10 flex flex-wrap gap-4">
               <Link
