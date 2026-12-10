@@ -23,7 +23,7 @@ function Inicio() {
 
   return (
     <div className="bg-amber-50 text-zinc-900">
-      {/* Hero Section */}
+      
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-7 max-w-3xl">
@@ -56,7 +56,7 @@ function Inicio() {
             </div>
           </div>
 
-          {/* Carrusel automático de 4 imágenes a la derecha con transición */}
+          
           <div className="lg:col-span-5">
             <div className="relative w-full rounded-2xl bg-amber-100 border-2 border-amber-200 overflow-hidden aspect-4/3 shadow-md">
               {IMAGENES_HERO.map((imagen, idx) => {
@@ -80,7 +80,7 @@ function Inicio() {
         </div>
       </section>
 
-      {/* Pilares del refugio */}
+      
       <section className="border-y border-amber-400 bg-amber-500">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 text-center">
@@ -115,7 +115,7 @@ function Inicio() {
         </div>
       </section>
 
-      {/* Cómo funciona */}
+      
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
         <div className="text-center max-w-2xl mx-auto mb-14">
           <h2 className="text-3xl font-bold text-zinc-900">
@@ -168,7 +168,7 @@ function Inicio() {
         </div>
       </section>
 
-      {/* CTA Final */}
+      
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
         <div className="rounded-3xl bg-amber-100 border border-amber-300 shadow-sm p-8 md:p-12 flex flex-col md:flex-row items-center justify-between gap-8">
           <div className="max-w-xl">
