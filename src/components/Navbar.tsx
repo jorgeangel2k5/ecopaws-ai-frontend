@@ -1,27 +1,28 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import logoEcoPaws from "../assets/imagenes/logo-ecopaws.jpg";
+import { useAuth } from "../context/AuthContext";
 
 function NavbarApp() {
   const [isOpen, setIsOpen] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const { usuario, esAdmin, cerrarSesion } = useAuth();
 
   return (
     <header className="bg-zinc-900 text-white border-b border-zinc-800">
       <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between gap-4">
-      <Link
-  to="/"
-  className="flex items-center gap-2.5 shrink-0 text-amber-500 hover:text-amber-400 transition-colors"
->
-  <img
-    src={logoEcoPaws}
-    alt="EcoPaws IA Logo"
-    className="w-11 h-11 object-cover rounded-full block ring-1 ring-amber-500/50"
-  />
-  <span className="text-lg font-bold tracking-tight whitespace-nowrap">
-    EcoPaws <span className="text-white">IA</span>
-  </span>
-</Link>
+        <Link
+          to="/"
+          className="flex items-center gap-2.5 shrink-0 text-amber-500 hover:text-amber-400 transition-colors"
+        >
+          <img
+            src={logoEcoPaws}
+            alt="EcoPaws IA Logo"
+            className="w-11 h-11 object-cover rounded-full block ring-1 ring-amber-500/50"
+          />
+          <span className="text-lg font-bold tracking-tight whitespace-nowrap">
+            EcoPaws <span className="text-white">IA</span>
+          </span>
+        </Link>
 
         <nav className="hidden md:flex items-center gap-6 leading-none">
           <Link
@@ -55,9 +56,18 @@ function NavbarApp() {
             Donar
           </Link>
 
-          {isLoggedIn ? (
+          {esAdmin && (
+            <Link
+              to="/administracion"
+              className="text-sm font-semibold text-amber-400 hover:text-amber-300 transition-colors whitespace-nowrap"
+            >
+              Administración
+            </Link>
+          )}
+
+          {usuario ? (
             <button
-              onClick={() => setIsLoggedIn(false)}
+              onClick={cerrarSesion}
               className="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold px-3 py-2 text-xs rounded transition-colors whitespace-nowrap cursor-pointer"
             >
               Cerrar Sesion
@@ -128,10 +138,20 @@ function NavbarApp() {
             Donar
           </Link>
 
-          {isLoggedIn ? (
+          {esAdmin && (
+            <Link
+              to="/administracion"
+              onClick={() => setIsOpen(false)}
+              className="text-sm font-semibold text-amber-400 hover:text-amber-300"
+            >
+              Administración
+            </Link>
+          )}
+
+          {usuario ? (
             <button
               onClick={() => {
-                setIsLoggedIn(false);
+                cerrarSesion();
                 setIsOpen(false);
               }}
               className="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold px-3 py-1.5 text-xs rounded w-fit"
