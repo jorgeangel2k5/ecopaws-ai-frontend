@@ -27,10 +27,18 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  to="/contacto"
+                  to="/como-ayudar"
                   className="hover:text-amber-400 transition-colors"
                 >
-                  Contacto
+                  Cómo ayudar
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/donar"
+                  className="hover:text-amber-400 transition-colors"
+                >
+                  Donar
                 </Link>
               </li>
             </ul>
