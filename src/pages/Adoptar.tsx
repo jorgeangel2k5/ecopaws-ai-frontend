@@ -4,23 +4,41 @@ import type { Mascota } from "../types/mascota";
 const mascotas: Mascota[] = [
   {
     id: "1",
-    nombre: "Firulais",
-    especie: "Perro",
-    edad: "2 años",
-    sexo: "Macho",
-    imagen: "https://placehold.co/600x400?text=Firulais",
-    estado: "En adopción",
-    descripcion: "Un compañero juguetón, cariñoso y lleno de energía.",
+    name: "Firulais",
+    species: "perro",
+    sex: "macho",
+    age: "2 años",
+    size: "mediano",
+    energyLevel: "alta",
+    goodWithKids: true,
+    status: "disponible",
+    description: "Un compañero juguetón, cariñoso y lleno de energía.",
+    images: [{ url: "https://placehold.co/600x400?text=Firulais" }],
+    medicalRecord: {
+      vaccinated: true,
+      neutered: true,
+      dewormed: true,
+    },
+    shelter: "Refugio Central",
   },
   {
     id: "2",
-    nombre: "Luna",
-    especie: "Gato",
-    edad: "1 año",
-    sexo: "Hembra",
-    imagen: "https://placehold.co/600x400?text=Luna",
-    estado: "En adopción",
-    descripcion: "Una gatita tranquila, dulce y lista para encontrar un hogar.",
+    name: "Luna",
+    species: "gato",
+    sex: "hembra",
+    age: "1 año",
+    size: "chico",
+    energyLevel: "media",
+    goodWithKids: true,
+    status: "disponible",
+    description: "Una gatita tranquila, dulce y lista para encontrar un hogar.",
+    images: [{ url: "https://placehold.co/600x400?text=Luna" }],
+    medicalRecord: {
+      vaccinated: true,
+      neutered: false,
+      dewormed: true,
+    },
+    shelter: "Refugio Central",
   },
 ];
 
@@ -46,7 +64,7 @@ export default function Adoptar() {
         <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
           {mascotas.map((mascota) => (
             <TarjetaMascota
-              key={mascota.id}
+              key={mascota._id ?? mascota.id ?? mascota.name}
               mascota={mascota}
             />
           ))}
