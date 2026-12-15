@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 interface Error404Props {
   motivo?: "busqueda" | "ruta";
@@ -45,3 +45,4 @@ export function Error404({ motivo = "ruta", termino = "" }: Error404Props) {
     </main>
   );
 }
+export default Error404;

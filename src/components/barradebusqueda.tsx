@@ -3,7 +3,6 @@ import { useState, type FormEvent } from "react";
 export interface FiltrosBusqueda {  // AGREGAR MAS OPCIONES O CAMBIARLAS DEL FILTRO DE BUSQUEDA
   termino: string;
   especie: string;
-  raza: string;
   edad: string;
 }
 
@@ -13,7 +12,7 @@ interface BarraDeBusquedaProps {
 }
 
 export function BarraDeBusqueda({
-  placeholder = "Buscar mascota por nombre, especie, raza o edad...",
+  placeholder = "Buscar mascota por nombre, especie o edad...",
   onBuscar,
 }: BarraDeBusquedaProps) {
   const [termino, setTermino] = useState("");
@@ -23,7 +22,6 @@ export function BarraDeBusqueda({
     onBuscar({
       termino: termino.trim(),
       especie: "todos",
-      raza: "",
       edad: "todas",
     });
   };
