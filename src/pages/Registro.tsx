@@ -1,4 +1,3 @@
-
 import { useState, type FormEvent, type ChangeEvent } from "react";
 import { Link } from "react-router";
 import logoEcoPaws from "../assets/imagenes/logo-ecopaws.jpg";
@@ -24,6 +23,11 @@ export default function Registro() {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
   const [mensajeExito, setMensajeExito] = useState("");
+
+  const [mostrarVerificacion, setMostrarVerificacion] = useState(false);
+  const [codigo, setCodigo] = useState("");
+  const [verificando, setVerificando] = useState(false);
+  const [reenviando, setReenviando] = useState(false);
 
   const manejarCambio = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -72,7 +76,7 @@ export default function Registro() {
         },
         body: JSON.stringify({
           nombre: formulario.nombre.trim(),
-          email: formulario.email.trim(),
+          email: formulario.email.trim().toLowerCase(),
           password: formulario.password,
         }),
       });
@@ -92,31 +96,118 @@ export default function Registro() {
         return;
       }
 
+      setMostrarVerificacion(true);
       setMensajeExito(
         data.mensaje ||
           data.message ||
-          "¡Registro exitoso! Revisá tu correo para verificar tu cuenta."
+          "¡Registro exitoso! Revisá tu correo e ingresá el código de 6 dígitos."
       );
-
-      setFormulario({
-        nombre: "",
-        email: "",
-        password: "",
-        confirmarPassword: "",
-      });
     } catch {
-      setError(
-        "No se pudo conectar con el servidor. Intentá nuevamente."
-      );
+      setError("No se pudo conectar con el servidor. Intentá nuevamente.");
     } finally {
       setCargando(false);
+    }
+  };
+
+  const manejarVerificacion = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError("");
+    setMensajeExito("");
+
+    if (!formulario.email.trim()) {
+      setError("No se encontró el correo electrónico.");
+      return;
+    }
+
+    if (!/^\d{6}$/.test(codigo)) {
+      setError("Ingresá un código válido de 6 dígitos.");
+      return;
+    }
+
+    setVerificando(true);
+
+    try {
+      const respuesta = await fetch(`${API_URL}/auth/verificar-email`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: formulario.email.trim().toLowerCase(),
+          codigo,
+        }),
+      });
+
+      const data = await respuesta.json();
+
+      if (!respuesta.ok || !data.ok) {
+        setError(
+          data.mensaje ||
+            data.message ||
+            data.error ||
+            "No se pudo verificar el correo."
+        );
+        return;
+      }
+
+      setMensajeExito(
+        data.mensaje ||
+          data.message ||
+          "¡Correo verificado correctamente! Ya podés iniciar sesión."
+      );
+
+      setMostrarVerificacion(false);
+      setCodigo("");
+    } catch {
+      setError("No se pudo conectar con el servidor. Intentá nuevamente.");
+    } finally {
+      setVerificando(false);
+    }
+  };
+
+  const manejarReenvioCodigo = async () => {
+    setError("");
+    setMensajeExito("");
+    setReenviando(true);
+
+    try {
+      const respuesta = await fetch(`${API_URL}/auth/reenviar-codigo`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: formulario.email.trim().toLowerCase(),
+        }),
+      });
+
+      const data = await respuesta.json();
+
+      if (!respuesta.ok || !data.ok) {
+        setError(
+          data.mensaje ||
+            data.message ||
+            data.error ||
+            "No se pudo reenviar el código."
+        );
+        return;
+      }
+
+      setMensajeExito(
+        data.mensaje ||
+          data.message ||
+          "Te enviamos un nuevo código a tu correo."
+      );
+    } catch {
+      setError("No se pudo conectar con el servidor. Intentá nuevamente.");
+    } finally {
+      setReenviando(false);
     }
   };
 
   return (
     <section className="min-h-[calc(100vh-4rem)] bg-zinc-950 text-white flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-8 shadow-2xl">
-
         <div className="flex flex-col items-center text-center mb-8">
           <img
             src={logoEcoPaws}
@@ -148,105 +239,150 @@ export default function Registro() {
           </div>
         )}
 
-        <form onSubmit={manejarSubmit} className="space-y-5" noValidate>
-          <div>
-            <label
-              htmlFor="nombre"
-              className="block text-sm font-medium text-zinc-300 mb-1.5"
-            >
-              Nombre completo
+        {!mostrarVerificacion ? (
+          <form onSubmit={manejarSubmit} className="space-y-5" noValidate>
+            <div>
+              <label
+                htmlFor="nombre"
+                className="block text-sm font-medium text-zinc-300 mb-1.5"
+              >
+                Nombre completo
+              </label>
+
+              <input
+                id="nombre"
+                name="nombre"
+                type="text"
+                autoComplete="name"
+                value={formulario.nombre}
+                onChange={manejarCambio}
+                placeholder="Ingresá tu nombre"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="email"
+                className="block text-sm font-medium text-zinc-300 mb-1.5"
+              >
+                Correo electrónico
+              </label>
+
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                value={formulario.email}
+                onChange={manejarCambio}
+                placeholder="ejemplo@correo.com"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="password"
+                className="block text-sm font-medium text-zinc-300 mb-1.5"
+              >
+                Contraseña
+              </label>
+
+              <input
+                id="password"
+                name="password"
+                type={mostrarPassword ? "text" : "password"}
+                autoComplete="new-password"
+                value={formulario.password}
+                onChange={manejarCambio}
+                placeholder="Mínimo 8 caracteres"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="confirmarPassword"
+                className="block text-sm font-medium text-zinc-300 mb-1.5"
+              >
+                Confirmar contraseña
+              </label>
+
+              <input
+                id="confirmarPassword"
+                name="confirmarPassword"
+                type={mostrarPassword ? "text" : "password"}
+                autoComplete="new-password"
+                value={formulario.confirmarPassword}
+                onChange={manejarCambio}
+                placeholder="Repetí tu contraseña"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+              />
+            </div>
+
+            <label className="flex items-center gap-2 text-sm text-zinc-400">
+              <input
+                type="checkbox"
+                checked={mostrarPassword}
+                onChange={(e) => setMostrarPassword(e.target.checked)}
+                className="accent-amber-500"
+              />
+              Mostrar contraseñas
             </label>
 
-            <input
-              id="nombre"
-              name="nombre"
-              type="text"
-              autoComplete="name"
-              value={formulario.nombre}
-              onChange={manejarCambio}
-              placeholder="Ingresá tu nombre"
-              className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-zinc-300 mb-1.5"
+            <button
+              type="submit"
+              disabled={cargando}
+              className="w-full bg-amber-500 hover:bg-amber-600 disabled:bg-amber-500/50 text-zinc-950 font-bold text-sm px-5 py-3 rounded-xl shadow-lg shadow-amber-500/20 transition-colors cursor-pointer disabled:cursor-not-allowed"
             >
-              Correo electrónico
-            </label>
+              {cargando ? "Creando cuenta..." : "Crear cuenta"}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={manejarVerificacion} className="space-y-5">
+            <div>
+              <label
+                htmlFor="codigo"
+                className="block text-sm font-medium text-zinc-300 mb-1.5"
+              >
+                Código de verificación
+              </label>
 
-            <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              value={formulario.email}
-              onChange={manejarCambio}
-              placeholder="ejemplo@correo.com"
-              className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
-            />
-          </div>
+              <input
+                id="codigo"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={codigo}
+                onChange={(e) => {
+                  setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6));
+                  setError("");
+                }}
+                placeholder="Ingresá los 6 dígitos"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-3 text-center text-lg tracking-[0.4em] text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+              />
+            </div>
 
-          <div>
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium text-zinc-300 mb-1.5"
+            <button
+              type="submit"
+              disabled={verificando}
+              className="w-full bg-amber-500 hover:bg-amber-600 disabled:bg-amber-500/50 text-zinc-950 font-bold text-sm px-5 py-3 rounded-xl transition-colors cursor-pointer disabled:cursor-not-allowed"
             >
-              Contraseña
-            </label>
+              {verificando ? "Verificando..." : "Verificar correo"}
+            </button>
 
-            <input
-              id="password"
-              name="password"
-              type={mostrarPassword ? "text" : "password"}
-              autoComplete="new-password"
-              value={formulario.password}
-              onChange={manejarCambio}
-              placeholder="Mínimo 8 caracteres"
-              className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="confirmarPassword"
-              className="block text-sm font-medium text-zinc-300 mb-1.5"
+            <button
+              type="button"
+              onClick={manejarReenvioCodigo}
+              disabled={reenviando}
+              className="w-full border border-zinc-700 hover:border-amber-500 text-zinc-300 hover:text-amber-500 font-semibold text-sm px-5 py-3 rounded-xl transition-colors disabled:opacity-50"
             >
-              Confirmar contraseña
-            </label>
-
-            <input
-              id="confirmarPassword"
-              name="confirmarPassword"
-              type={mostrarPassword ? "text" : "password"}
-              autoComplete="new-password"
-              value={formulario.confirmarPassword}
-              onChange={manejarCambio}
-              placeholder="Repetí tu contraseña"
-              className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
-            />
-          </div>
-
-          <label className="flex items-center gap-2 text-sm text-zinc-400">
-            <input
-              type="checkbox"
-              checked={mostrarPassword}
-              onChange={(e) => setMostrarPassword(e.target.checked)}
-              className="accent-amber-500"
-            />
-            Mostrar contraseñas
-          </label>
-
-          <button
-            type="submit"
-            disabled={cargando}
-            className="w-full bg-amber-500 hover:bg-amber-600 disabled:bg-amber-500/50 text-zinc-950 font-bold text-sm px-5 py-3 rounded-xl shadow-lg shadow-amber-500/20 transition-colors cursor-pointer disabled:cursor-not-allowed"
-          >
-            {cargando ? "Creando cuenta..." : "Crear cuenta"}
-          </button>
-        </form>
+              {reenviando ? "Reenviando código..." : "Reenviar código"}
+            </button>
+          </form>
+        )}
 
         <p className="mt-6 text-center text-sm text-zinc-400">
           ¿Ya tenés una cuenta?{" "}
