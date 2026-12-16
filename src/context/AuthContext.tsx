@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import type { Usuario } from "../types/usuario";
-
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000/api";
 interface AuthContextType {
   usuario: Usuario | null;
   token: string | null;
@@ -35,13 +35,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem("token", nuevoToken);
     }
   };
-
-  const cerrarSesion = () => {
+const cerrarSesion = async () => {
+  try {
+    await fetch(`${API_URL}/auth/logout`, {
+      method: "POST",
+      credentials: "include",
+    });
+  } catch (error) {
+    console.error("Error al cerrar sesión en el servidor:", error);
+  } finally {
     setUsuario(null);
     setToken(null);
     localStorage.removeItem("usuario");
     localStorage.removeItem("token");
-  };
+  }
+};
+
+ 
 
   return (
     <AuthContext.Provider
