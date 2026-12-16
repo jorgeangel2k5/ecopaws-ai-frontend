@@ -1,3 +1,263 @@
+
+import { useState, type FormEvent, type ChangeEvent } from "react";
+import { Link } from "react-router";
+import logoEcoPaws from "../assets/imagenes/logo-ecopaws.jpg";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000/api";
+
+interface DatosFormulario {
+  nombre: string;
+  email: string;
+  password: string;
+  confirmarPassword: string;
+}
+
 export default function Registro() {
-  return <div>Registro</div>;
+  const [formulario, setFormulario] = useState<DatosFormulario>({
+    nombre: "",
+    email: "",
+    password: "",
+    confirmarPassword: "",
+  });
+
+  const [mostrarPassword, setMostrarPassword] = useState(false);
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState("");
+  const [mensajeExito, setMensajeExito] = useState("");
+
+  const manejarCambio = (e: ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+
+    setFormulario((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    setError("");
+    setMensajeExito("");
+  };
+
+  const manejarSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError("");
+    setMensajeExito("");
+
+    if (
+      !formulario.nombre.trim() ||
+      !formulario.email.trim() ||
+      !formulario.password ||
+      !formulario.confirmarPassword
+    ) {
+      setError("Completá todos los campos.");
+      return;
+    }
+
+    if (formulario.password.length < 8) {
+      setError("La contraseña debe tener al menos 8 caracteres.");
+      return;
+    }
+
+    if (formulario.password !== formulario.confirmarPassword) {
+      setError("Las contraseñas no coinciden.");
+      return;
+    }
+
+    setCargando(true);
+
+    try {
+      const respuesta = await fetch(`${API_URL}/auth/registro`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          nombre: formulario.nombre.trim(),
+          email: formulario.email.trim(),
+          password: formulario.password,
+        }),
+      });
+
+      const data = await respuesta.json();
+
+      if (!respuesta.ok || !data.ok) {
+        const mensaje =
+          data.mensaje ||
+          data.message ||
+          data.error ||
+          data.errores?.[0]?.msg ||
+          data.errors?.[0]?.msg ||
+          "No se pudo completar el registro.";
+
+        setError(mensaje);
+        return;
+      }
+
+      setMensajeExito(
+        data.mensaje ||
+          data.message ||
+          "¡Registro exitoso! Revisá tu correo para verificar tu cuenta."
+      );
+
+      setFormulario({
+        nombre: "",
+        email: "",
+        password: "",
+        confirmarPassword: "",
+      });
+    } catch {
+      setError(
+        "No se pudo conectar con el servidor. Intentá nuevamente."
+      );
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  return (
+    <section className="min-h-[calc(100vh-4rem)] bg-zinc-950 text-white flex items-center justify-center px-4 py-12">
+      <div className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-8 shadow-2xl">
+
+        <div className="flex flex-col items-center text-center mb-8">
+          <img
+            src={logoEcoPaws}
+            alt="EcoPaws IA Logo"
+            className="w-16 h-16 object-cover rounded-full ring-2 ring-amber-500/60 mb-4"
+          />
+
+          <h1 className="text-2xl font-bold tracking-tight">
+            Creá tu cuenta en{" "}
+            <span className="text-amber-500">
+              EcoPaws <span className="text-white">IA</span>
+            </span>
+          </h1>
+
+          <p className="text-sm text-zinc-400 mt-2">
+            Unite a nuestra comunidad y ayudá a los animales.
+          </p>
+        </div>
+
+        {error && (
+          <div className="mb-5 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            {error}
+          </div>
+        )}
+
+        {mensajeExito && (
+          <div className="mb-5 rounded-xl border border-green-500/40 bg-green-500/10 px-4 py-3 text-sm text-green-300">
+            {mensajeExito}
+          </div>
+        )}
+
+        <form onSubmit={manejarSubmit} className="space-y-5" noValidate>
+          <div>
+            <label
+              htmlFor="nombre"
+              className="block text-sm font-medium text-zinc-300 mb-1.5"
+            >
+              Nombre completo
+            </label>
+
+            <input
+              id="nombre"
+              name="nombre"
+              type="text"
+              autoComplete="name"
+              value={formulario.nombre}
+              onChange={manejarCambio}
+              placeholder="Ingresá tu nombre"
+              className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="email"
+              className="block text-sm font-medium text-zinc-300 mb-1.5"
+            >
+              Correo electrónico
+            </label>
+
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              value={formulario.email}
+              onChange={manejarCambio}
+              placeholder="ejemplo@correo.com"
+              className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="password"
+              className="block text-sm font-medium text-zinc-300 mb-1.5"
+            >
+              Contraseña
+            </label>
+
+            <input
+              id="password"
+              name="password"
+              type={mostrarPassword ? "text" : "password"}
+              autoComplete="new-password"
+              value={formulario.password}
+              onChange={manejarCambio}
+              placeholder="Mínimo 8 caracteres"
+              className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="confirmarPassword"
+              className="block text-sm font-medium text-zinc-300 mb-1.5"
+            >
+              Confirmar contraseña
+            </label>
+
+            <input
+              id="confirmarPassword"
+              name="confirmarPassword"
+              type={mostrarPassword ? "text" : "password"}
+              autoComplete="new-password"
+              value={formulario.confirmarPassword}
+              onChange={manejarCambio}
+              placeholder="Repetí tu contraseña"
+              className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+            />
+          </div>
+
+          <label className="flex items-center gap-2 text-sm text-zinc-400">
+            <input
+              type="checkbox"
+              checked={mostrarPassword}
+              onChange={(e) => setMostrarPassword(e.target.checked)}
+              className="accent-amber-500"
+            />
+            Mostrar contraseñas
+          </label>
+
+          <button
+            type="submit"
+            disabled={cargando}
+            className="w-full bg-amber-500 hover:bg-amber-600 disabled:bg-amber-500/50 text-zinc-950 font-bold text-sm px-5 py-3 rounded-xl shadow-lg shadow-amber-500/20 transition-colors cursor-pointer disabled:cursor-not-allowed"
+          >
+            {cargando ? "Creando cuenta..." : "Crear cuenta"}
+          </button>
+        </form>
+
+        <p className="mt-6 text-center text-sm text-zinc-400">
+          ¿Ya tenés una cuenta?{" "}
+          <Link
+            to="/iniciar-sesion"
+            className="font-semibold text-amber-500 hover:text-amber-400 transition-colors"
+          >
+            Iniciá sesión
+          </Link>
+        </p>
+      </div>
+    </section>
+  );
 }
