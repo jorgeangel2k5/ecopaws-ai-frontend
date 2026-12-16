@@ -28,11 +28,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const esAdmin = usuario?.role === "admin";
 
   const iniciarSesion = (datosUsuario: Usuario, nuevoToken: string) => {
+    const tokenNormalizado = nuevoToken || null;
     setUsuario(datosUsuario);
-    setToken(nuevoToken);
+    setToken(tokenNormalizado);
     localStorage.setItem("usuario", JSON.stringify(datosUsuario));
-    if (nuevoToken) {
-      localStorage.setItem("token", nuevoToken);
+    if (tokenNormalizado) {
+      localStorage.setItem("token", tokenNormalizado);
+    } else {
+      localStorage.removeItem("token");
     }
   };
 

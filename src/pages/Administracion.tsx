@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
 import type {
   Mascota,
@@ -11,6 +11,7 @@ import type {
 import type { Solicitud, EstadoSolicitud } from '../types/solicitud';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const SUBIR_IMG_BASE_URL = `${API_URL}/subir-img`;
 
 interface FormMascotaState {
   name: string;
@@ -24,6 +25,7 @@ interface FormMascotaState {
   description: string;
   story: string;
   imageUrl: string;
+  imagePublicId?: string;
   vaccinated: boolean;
   neutered: boolean;
   dewormed: boolean;
@@ -43,6 +45,7 @@ const FORM_VACIO: FormMascotaState = {
   description: '',
   story: '',
   imageUrl: '',
+  imagePublicId: undefined,
   vaccinated: false,
   neutered: false,
   dewormed: false,
@@ -59,6 +62,13 @@ export default function Administracion() {
   const [solicitudes, setSolicitudes] = useState<Solicitud[]>([]);
   const [cargando, setCargando] = useState(false);
   const [guardando, setGuardando] = useState(false);
+
+  const [generandoHistoria, setGenerandoHistoria] = useState(false);
+  const [mensajeIA, setMensajeIA] = useState<string | null>(null);
+
+  const [archivoImagen, setArchivoImagen] = useState<File | null>(null);
+  const [subiendoImagen, setSubiendoImagen] = useState(false);
+  const [mensajeImagen, setMensajeImagen] = useState<string | null>(null);
 
   const [busqueda, setBusqueda] = useState('');
   const [filtroStatus, setFiltroStatus] = useState<'todos' | EstadoMascota>('todos');
@@ -104,7 +114,7 @@ export default function Administracion() {
           setSolicitudes(listaSolicitudes);
         }
       } catch {
-        // Sin datos locales ni aviso de error de conexión
+        // Error de red al sincronizar
       } finally {
         if (!cancelado) setCargando(false);
       }
@@ -128,9 +138,16 @@ export default function Administracion() {
     filtroSolicitud === 'todas' ? true : s.estado === filtroSolicitud
   );
 
+  const limpiarMensajesFormulario = () => {
+    setMensajeIA(null);
+    setMensajeImagen(null);
+    setArchivoImagen(null);
+  };
+
   const abrirCrear = () => {
     setEditandoId(null);
     setForm(FORM_VACIO);
+    limpiarMensajesFormulario();
     setMostrarFormulario(true);
   };
 
@@ -148,16 +165,158 @@ export default function Administracion() {
       description: m.description ?? '',
       story: m.story ?? '',
       imageUrl: m.images?.[0]?.url ?? '',
+      imagePublicId: m.images?.[0]?.publicId,
       vaccinated: m.medicalRecord?.vaccinated ?? false,
       neutered: m.medicalRecord?.neutered ?? false,
       dewormed: m.medicalRecord?.dewormed ?? false,
       medicalNotes: m.medicalRecord?.notes ?? '',
-      shelter:
-        typeof m.shelter === 'string'
-          ? m.shelter
-          : usuario?._id ?? '',
+      shelter: typeof m.shelter === 'string' ? m.shelter : usuario?._id ?? '',
     });
+    limpiarMensajesFormulario();
     setMostrarFormulario(true);
+  };
+
+  const handleSeleccionarArchivo = (e: ChangeEvent<HTMLInputElement>) => {
+    const archivo = e.target.files?.[0] ?? null;
+    setArchivoImagen(archivo);
+    setMensajeImagen(null);
+  };
+
+  const handleSubirACloudinary = async () => {
+    if (!archivoImagen) {
+      setMensajeImagen('Seleccioná una imagen antes de subir.');
+      return;
+    }
+
+    if (!token) {
+      setMensajeImagen('Iniciá sesión como administrador para subir imágenes.');
+      return;
+    }
+
+    if (!editandoId) {
+      setMensajeImagen(
+        'Guardá primero la mascota para tener su ID y poder subir imágenes a /:id.'
+      );
+      return;
+    }
+
+    setSubiendoImagen(true);
+    setMensajeImagen(null);
+
+    try {
+      const formData = new FormData();
+      formData.append('imagenes', archivoImagen);
+
+      const res = await fetch(`${SUBIR_IMG_BASE_URL}/${editandoId}`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok || data.ok === false) {
+        setMensajeImagen(data.message || 'Error al subir la imagen al servidor.');
+        return;
+      }
+
+      const primeraImagen = Array.isArray(data.images) ? data.images[0] : undefined;
+      const urlSubida = primeraImagen?.url ?? data.url;
+      const publicId = primeraImagen?.publicId ?? data.publicId;
+
+      if (typeof urlSubida !== 'string' || !urlSubida.trim()) {
+        setMensajeImagen('El servidor no devolvió una URL de imagen válida.');
+        return;
+      }
+
+      setForm((prev) => ({
+        ...prev,
+        imageUrl: urlSubida.trim(),
+        imagePublicId: typeof publicId === 'string' ? publicId : undefined,
+      }));
+
+      if (Array.isArray(data.images)) {
+        setMascotas((prev) =>
+          prev.map((m) =>
+            getMascotaId(m) === editandoId ? { ...m, images: data.images } : m
+          )
+        );
+      }
+
+      setMensajeImagen('Imagen subida a Cloudinary y guardada en la mascota.');
+    } catch {
+      setMensajeImagen('No se pudo conectar con el servicio de subida.');
+    } finally {
+      setSubiendoImagen(false);
+    }
+  };
+
+  const handleGenerarHistoriaIA = async () => {
+    if (!form.name.trim() || !form.species.trim()) {
+      setMensajeIA('Completá nombre y especie para generar la historia.');
+      return;
+    }
+
+    if (!token) {
+      setMensajeIA('Iniciá sesión como administrador para usar el asistente de IA.');
+      return;
+    }
+
+    setGenerandoHistoria(true);
+    setMensajeIA(null);
+
+    const rasgosMascota = {
+      name: form.name.trim(),
+      species: form.species,
+      sex: form.sex,
+      age: form.age.trim() || undefined,
+      size: form.size,
+      energyLevel: form.energyLevel,
+      goodWithKids: form.goodWithKids,
+      medicalRecord: {
+        vaccinated: form.vaccinated,
+        neutered: form.neutered,
+        dewormed: form.dewormed,
+        notes: form.medicalNotes.trim() || undefined,
+      },
+    };
+
+    try {
+      const res = await fetch(`${API_URL}/ia/historia-mascota`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(rasgosMascota),
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok || data.ok === false) {
+        setMensajeIA(data.message || 'No se pudo generar la historia con IA.');
+        return;
+      }
+
+      setForm((prev) => ({
+        ...prev,
+        description:
+          typeof data.description === 'string' && data.description.trim()
+            ? data.description.trim()
+            : prev.description,
+        story:
+          typeof data.story === 'string' && data.story.trim()
+            ? data.story.trim()
+            : prev.story,
+      }));
+      setMensajeIA('Descripción e historia generadas desde el backend.');
+    } catch {
+      setMensajeIA('Error de red al consultar el endpoint de IA.');
+    } finally {
+      setGenerandoHistoria(false);
+    }
   };
 
   const handleGuardar = async (e: FormEvent) => {
@@ -170,9 +329,18 @@ export default function Administracion() {
       !form.description.trim() ||
       !form.story.trim()
     ) {
-      alert('Completá todos los campos obligatorios de la mascota.');
+      alert('Completá todos los campos obligatorios (incluida la imagen).');
       return;
     }
+
+    if (!token) {
+      alert('Necesitás iniciar sesión como administrador para guardar.');
+      return;
+    }
+
+    const imagenPayload = form.imagePublicId
+      ? { url: form.imageUrl.trim(), publicId: form.imagePublicId }
+      : { url: form.imageUrl.trim() };
 
     const payload: Record<string, unknown> = {
       name: form.name.trim(),
@@ -185,7 +353,7 @@ export default function Administracion() {
       status: form.status,
       description: form.description.trim(),
       story: form.story.trim(),
-      images: [{ url: form.imageUrl.trim() }],
+      images: [imagenPayload],
       medicalRecord: {
         vaccinated: form.vaccinated,
         neutered: form.neutered,
@@ -201,43 +369,46 @@ export default function Administracion() {
 
     const headers: HeadersInit = {
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      Authorization: `Bearer ${token}`,
     };
 
     setGuardando(true);
 
     try {
+      const endpoint = editandoId
+        ? `${API_URL}/mascotas/${editandoId}`
+        : `${API_URL}/mascotas`;
+      const method = editandoId ? 'PUT' : 'POST';
+
+      const res = await fetch(endpoint, {
+        method,
+        headers,
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        alert(data.message || 'No se pudo guardar la mascota.');
+        return;
+      }
+
+      const mascotaGuardada: Mascota = data.mascota ?? data;
+
       if (editandoId) {
-        const res = await fetch(`${API_URL}/mascotas/${editandoId}`, {
-          method: 'PUT',
-          headers,
-          body: JSON.stringify(payload),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const actualizada: Mascota = data.mascota ?? data;
-          setMascotas((prev) =>
-            prev.map((m) => (getMascotaId(m) === editandoId ? actualizada : m))
-          );
-        }
+        setMascotas((prev) =>
+          prev.map((m) => (getMascotaId(m) === editandoId ? mascotaGuardada : m))
+        );
       } else {
-        const res = await fetch(`${API_URL}/mascotas`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify(payload),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const creada: Mascota = data.mascota ?? data;
-          setMascotas((prev) => [creada, ...prev]);
-        }
+        setMascotas((prev) => [mascotaGuardada, ...prev]);
       }
 
       setMostrarFormulario(false);
       setEditandoId(null);
       setForm(FORM_VACIO);
+      limpiarMensajesFormulario();
     } catch {
-      // Sin respaldo local
+      alert('Error de conexión al guardar la mascota.');
     } finally {
       setGuardando(false);
     }
@@ -246,32 +417,31 @@ export default function Administracion() {
   const handleEliminar = async (m: Mascota) => {
     const id = getMascotaId(m);
     if (!window.confirm(`¿Eliminar a ${m.name}?`)) return;
-
-    const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
+    if (!token) return;
 
     try {
       const res = await fetch(`${API_URL}/mascotas/${id}`, {
         method: 'DELETE',
-        headers,
+        headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
         setMascotas((prev) => prev.filter((item) => getMascotaId(item) !== id));
       }
     } catch {
-      // Sin respaldo local
+      // Error de red
     }
   };
 
   const cambiarEstadoSolicitud = async (id: string, estado: EstadoSolicitud) => {
-    const headers: HeadersInit = {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    };
+    if (!token) return;
 
     try {
       const res = await fetch(`${API_URL}/solicitudes/${id}/revision`, {
         method: 'PATCH',
-        headers,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({ estado }),
       });
       if (res.ok) {
@@ -280,7 +450,7 @@ export default function Administracion() {
         );
       }
     } catch {
-      // Sin respaldo local
+      // Error de red
     }
   };
 
@@ -318,7 +488,7 @@ export default function Administracion() {
           <div>
             <h1 className="text-3xl font-bold text-[#a85d00]">Panel de Administración</h1>
             <p className="text-sm text-stone-600 mt-1">
-              Gestión de mascotas y solicitudes alineada con el modelo del backend.
+              Gestión de mascotas y solicitudes conectada al backend.
             </p>
           </div>
           {pestanaActiva === 'mascotas' && (
@@ -506,18 +676,66 @@ export default function Administracion() {
                     </select>
                   </div>
 
-                  <div>
-                    <label className="block text-sm font-medium mb-1">URL Imagen *</label>
-                    <input
-                      type="url"
-                      required
-                      value={form.imageUrl}
-                      onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-                      placeholder="https://..."
-                      className="w-full rounded-xl border border-amber-200 px-3 py-2 text-sm"
-                    />
+                  <div className="sm:col-span-2 lg:col-span-1">
+                    <label className="block text-sm font-medium mb-1">Imagen *</label>
+                    <div className="space-y-2">
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/gif,image/webp"
+                        onChange={handleSeleccionarArchivo}
+                        className="w-full text-xs file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-amber-100 file:text-[#a85d00] file:font-semibold hover:file:bg-amber-200 cursor-pointer"
+                      />
+                      <button
+                        type="button"
+                        disabled={!archivoImagen || subiendoImagen || guardando}
+                        onClick={handleSubirACloudinary}
+                        className="w-full px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 disabled:opacity-50 text-[#a85d00] font-semibold text-xs border border-amber-300 transition-colors cursor-pointer"
+                      >
+                        {subiendoImagen ? 'Subiendo...' : '☁️ Adjuntar a Cloudinary'}
+                      </button>
+                    </div>
                   </div>
                 </div>
+
+                {(form.imageUrl || archivoImagen || mensajeImagen) && (
+                  <div className="flex flex-wrap items-center gap-3 bg-amber-50/70 border border-amber-200 rounded-xl p-3">
+                    {form.imageUrl && (
+                      <img
+                        src={form.imageUrl}
+                        alt="Imagen de mascota"
+                        className="w-14 h-14 rounded-xl object-cover border border-amber-200"
+                      />
+                    )}
+                    <div className="text-xs space-y-1">
+                      <p className="font-medium text-stone-700">
+                        {archivoImagen ? `Archivo: ${archivoImagen.name}` : 'Imagen vinculada'}
+                      </p>
+                      {mensajeImagen && (
+                        <p className="font-medium text-[#a85d00]">{mensajeImagen}</p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <span className="text-xs text-stone-500">
+                    Generá descripción e historia con el backend a partir de los rasgos cargados.
+                  </span>
+                  <button
+                    type="button"
+                    disabled={generandoHistoria || guardando}
+                    onClick={handleGenerarHistoriaIA}
+                    className="px-4 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 disabled:opacity-50 text-[#a85d00] font-semibold text-xs border border-amber-300 transition-colors cursor-pointer"
+                  >
+                    {generandoHistoria ? 'Generando con IA...' : '✨ Generar historia con IA'}
+                  </button>
+                </div>
+
+                {mensajeIA && (
+                  <p className="text-xs font-medium text-[#a85d00] bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                    {mensajeIA}
+                  </p>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
@@ -600,7 +818,7 @@ export default function Administracion() {
                   </button>
                   <button
                     type="submit"
-                    disabled={guardando}
+                    disabled={guardando || subiendoImagen}
                     className="bg-[#a85d00] hover:bg-amber-800 disabled:opacity-60 text-white font-semibold text-sm px-5 py-2 rounded-xl shadow cursor-pointer"
                   >
                     {guardando
