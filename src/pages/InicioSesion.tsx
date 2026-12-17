@@ -1,5 +1,5 @@
 
-import { useState, type FormEvent } from "react";
+import { useState, type SyntheticEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { useAuth } from "../context/AuthContext";
 import type { DatosLogin, Usuario } from "../types/usuario";
@@ -28,7 +28,7 @@ export default function InicioSesion() {
     if (error) setError(null);
   };
 
-  const manejarSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const manejarSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
     setMensajeReenvio(null);
