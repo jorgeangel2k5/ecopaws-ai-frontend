@@ -5,7 +5,8 @@ import logoEcoPaws from "../assets/imagenes/logo-ecopaws.jpg";
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000/api";
 
 interface DatosFormulario {
-  nombre: string;
+  name: string;
+  phone: string;
   email: string;
   password: string;
   confirmarPassword: string;
@@ -13,7 +14,8 @@ interface DatosFormulario {
 
 export default function Registro() {
   const [formulario, setFormulario] = useState<DatosFormulario>({
-    nombre: "",
+    name: "",
+    phone: "",
     email: "",
     password: "",
     confirmarPassword: "",
@@ -47,7 +49,8 @@ export default function Registro() {
     setMensajeExito("");
 
     if (
-      !formulario.nombre.trim() ||
+      !formulario.name.trim() ||
+      !formulario.phone.trim() ||
       !formulario.email.trim() ||
       !formulario.password ||
       !formulario.confirmarPassword
@@ -75,7 +78,8 @@ export default function Registro() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          nombre: formulario.nombre.trim(),
+          name: formulario.name.trim(),
+          phone: formulario.phone.trim(),
           email: formulario.email.trim().toLowerCase(),
           password: formulario.password,
         }),
@@ -134,7 +138,7 @@ export default function Registro() {
         },
         body: JSON.stringify({
           email: formulario.email.trim().toLowerCase(),
-          codigo,
+          verificationCode: codigo,
         }),
       });
 
@@ -243,20 +247,40 @@ export default function Registro() {
           <form onSubmit={manejarSubmit} className="space-y-5" noValidate>
             <div>
               <label
-                htmlFor="nombre"
+                htmlFor="name"
                 className="block text-sm font-medium text-zinc-300 mb-1.5"
               >
                 Nombre completo
               </label>
 
               <input
-                id="nombre"
-                name="nombre"
+                id="name"
+                name="name"
                 type="text"
                 autoComplete="name"
-                value={formulario.nombre}
+                value={formulario.name}
                 onChange={manejarCambio}
                 placeholder="Ingresá tu nombre"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="phone"
+                className="block text-sm font-medium text-zinc-300 mb-1.5"
+              >
+                Teléfono
+              </label>
+
+              <input
+                id="phone"
+                name="phone"
+                type="tel"
+                autoComplete="tel"
+                value={formulario.phone}
+                onChange={manejarCambio}
+                placeholder="Ej: 3815551234"
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
               />
             </div>
