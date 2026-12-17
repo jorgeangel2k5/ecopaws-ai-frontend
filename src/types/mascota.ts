@@ -1,8 +1,8 @@
-export type EspecieMascota = 'perro' | 'gato' | 'otro';
-export type SexoMascota = 'macho' | 'hembra';
-export type TamanoMascota = 'chico' | 'mediano' | 'grande';
-export type NivelEnergia = 'baja' | 'media' | 'alta';
-export type EstadoMascota = 'disponible' | 'en_transito' | 'adoptada';
+export type EspecieMascota = 'Perro' | 'Gato' | 'Otro';
+export type SexoMascota = 'Macho' | 'Hembra';
+export type TamanoMascota = 'Chico' | 'Mediano' | 'Grande';
+export type NivelEnergia = 'Baja' | 'Media' | 'Alta';
+export type EstadoMascota = 'Disponible' | 'En_transito' | 'Adoptada';
 
 export interface ImagenMascota {
   url: string;

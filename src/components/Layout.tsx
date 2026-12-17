@@ -30,7 +30,7 @@ function Layout() {
   const whatsappUrl = `https://wa.me/${WHATSAPP_NUMERO}?text=${WHATSAPP_MENSAJE}`;
 
   return (
-    <div className="min-h-screen flex flex-col justify-between">
+    <div className="min-h-screen flex flex-col justify-between bg-zinc-950 text-white pt-[65px]">
       <NavbarApp />
       <main className="grow">
         <Outlet context={{ abrirQuizIA } satisfies LayoutContextType} />
@@ -43,7 +43,7 @@ function Layout() {
             <button
               type="button"
               onClick={abrirQuizIA}
-              className="flex items-center gap-2 rounded-full bg-[#a85d00] px-5 py-3 text-sm font-semibold text-white shadow-lg hover:bg-[#8f4f00] hover:scale-105 active:scale-95 transition-all cursor-pointer"
+              className="flex items-center gap-2 rounded-full bg-amber-500 px-5 py-3 text-sm font-bold text-zinc-950 shadow-lg shadow-amber-500/20 hover:bg-amber-400 hover:scale-105 active:scale-95 transition-all cursor-pointer"
             >
               <span>✦</span>
               <span>Quiz IA</span>
@@ -56,7 +56,7 @@ function Layout() {
               target="_blank"
               rel="noreferrer"
               aria-label="Contactar por WhatsApp"
-              className="flex items-center gap-2 rounded-full bg-[#a85d00] px-5 py-3 text-sm font-semibold text-white shadow-lg hover:bg-[#8f4f00] hover:scale-105 active:scale-95 transition-all"
+              className="flex items-center gap-2 rounded-full bg-amber-500 px-5 py-3 text-sm font-bold text-zinc-950 shadow-lg shadow-amber-500/20 hover:bg-amber-400 hover:scale-105 active:scale-95 transition-all"
             >
               <svg
                 viewBox="0 0 24 24"

@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ChangeEvent } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import logoEcoPaws from "../assets/imagenes/logo-ecopaws.jpg";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000/api";
@@ -12,14 +12,18 @@ interface DatosFormulario {
   confirmarPassword: string;
 }
 
+const FORMULARIO_INICIAL: DatosFormulario = {
+  name: "",
+  phone: "",
+  email: "",
+  password: "",
+  confirmarPassword: "",
+};
+
 export default function Registro() {
-  const [formulario, setFormulario] = useState<DatosFormulario>({
-    name: "",
-    phone: "",
-    email: "",
-    password: "",
-    confirmarPassword: "",
-  });
+  const navigate = useNavigate();
+
+  const [formulario, setFormulario] = useState<DatosFormulario>(FORMULARIO_INICIAL);
 
   const [mostrarPassword, setMostrarPassword] = useState(false);
   const [cargando, setCargando] = useState(false);
@@ -154,14 +158,22 @@ export default function Registro() {
         return;
       }
 
-      setMensajeExito(
-        data.mensaje ||
-          data.message ||
-          "¡Correo verificado correctamente! Ya podés iniciar sesión."
-      );
+      if (data.token) {
+        localStorage.setItem("token", data.token);
+      }
+      const usuarioVerificado = data.usuario ?? data.user;
+      if (usuarioVerificado) {
+        localStorage.setItem("usuario", JSON.stringify(usuarioVerificado));
+      }
 
-      setMostrarVerificacion(false);
+      setFormulario(FORMULARIO_INICIAL);
+      setMostrarPassword(false);
       setCodigo("");
+      setMostrarVerificacion(false);
+      setError("");
+      setMensajeExito("");
+
+      navigate("/", { replace: true });
     } catch {
       setError("No se pudo conectar con el servidor. Intentá nuevamente.");
     } finally {

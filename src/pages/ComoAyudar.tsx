@@ -78,16 +78,16 @@ const FORMAS_DE_AYUDAR = [
 
 export default function ComoAyudar() {
   return (
-    <div className="bg-amber-50 text-zinc-900">
+    <div className="min-h-[calc(100vh-4rem)] bg-zinc-950 text-white">
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <span className="inline-block rounded-full border border-amber-300 bg-amber-200/80 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-amber-900">
+          <span className="inline-block rounded-full border border-amber-500/30 bg-amber-500/15 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-amber-400">
             Sumate a la red
           </span>
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-zinc-900 sm:text-4xl">
+          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
             ¿Cómo podés ayudar en EcoPaws IA?
           </h1>
-          <p className="mt-3 text-zinc-700 leading-relaxed">
+          <p className="mt-3 text-zinc-400 leading-relaxed">
             No hace falta adoptar para cambiar la vida de un animal. Elegí cómo
             querés colaborar y contactanos directamente por WhatsApp o nuestras
             redes sociales.
@@ -98,16 +98,16 @@ export default function ComoAyudar() {
           {FORMAS_DE_AYUDAR.map((item) => (
             <article
               key={item.numero}
-              className="flex flex-col justify-between rounded-2xl border border-amber-300 bg-amber-100/75 p-6 shadow-2xs"
+              className="flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-xl"
             >
               <div>
                 <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500 text-sm font-extrabold text-zinc-950">
                   {item.numero}
                 </span>
-                <h2 className="mt-4 text-xl font-bold text-zinc-900">
+                <h2 className="mt-4 text-xl font-bold text-white">
                   {item.titulo}
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-700">
+                <p className="mt-2 text-sm leading-relaxed text-zinc-400">
                   {item.descripcion}
                 </p>
               </div>
@@ -121,8 +121,8 @@ export default function ComoAyudar() {
                     rel="noreferrer"
                     className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
                       accion.tipo === "whatsapp"
-                        ? "bg-amber-600 text-white hover:bg-amber-700"
-                        : "border border-amber-400 bg-white text-zinc-900 hover:bg-amber-50"
+                        ? "bg-amber-500 text-zinc-950 hover:bg-amber-400"
+                        : "border border-zinc-700 bg-zinc-950 text-zinc-200 hover:border-amber-500 hover:text-amber-400"
                     }`}
                   >
                     <span>{accion.etiqueta}</span>
@@ -133,12 +133,12 @@ export default function ComoAyudar() {
           ))}
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-6 rounded-3xl border border-amber-300 bg-amber-100 p-8 shadow-xs md:flex-row">
+        <div className="mt-12 flex flex-col items-center justify-between gap-6 rounded-3xl border border-zinc-800 bg-zinc-900 p-8 shadow-2xl md:flex-row">
           <div className="max-w-xl text-center md:text-left">
-            <h2 className="text-2xl font-bold text-zinc-900">
+            <h2 className="text-2xl font-bold text-white">
               ¿Preferís apoyar económicamente?
             </h2>
-            <p className="mt-2 text-sm text-zinc-700">
+            <p className="mt-2 text-sm text-zinc-400">
               Conocé los montos sugeridos y nuestro alias de Mercado Pago o
               explorá las mascotas que hoy buscan familia.
             </p>
@@ -152,7 +152,7 @@ export default function ComoAyudar() {
             </Link>
             <Link
               to="/adoptar"
-              className="rounded-xl border border-amber-400 bg-white px-5 py-3 text-sm font-semibold text-zinc-900 hover:bg-amber-50 transition-colors"
+              className="rounded-xl border border-zinc-700 bg-zinc-950 px-5 py-3 text-sm font-semibold text-zinc-200 hover:border-amber-500 hover:text-amber-400 transition-colors"
             >
               Ver mascotas
             </Link>
