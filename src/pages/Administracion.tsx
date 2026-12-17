@@ -193,12 +193,7 @@ export default function Administracion() {
       return;
     }
 
-    if (!editandoId) {
-      setMensajeImagen(
-        'Guardá primero la mascota para tener su ID y poder subir imágenes a /:id.'
-      );
-      return;
-    }
+   
 
     setSubiendoImagen(true);
     setMensajeImagen(null);
@@ -207,7 +202,8 @@ export default function Administracion() {
       const formData = new FormData();
       formData.append('imagenes', archivoImagen);
 
-      const res = await fetch(`${SUBIR_IMG_BASE_URL}/${editandoId}`, {
+      const res = await fetch(SUBIR_IMG_BASE_URL, {
+      
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,

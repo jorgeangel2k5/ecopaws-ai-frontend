@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   BarraDeBusqueda,
   type FiltrosBusqueda,
@@ -6,71 +6,82 @@ import {
 import TarjetaMascota from "../components/TarjetaMascota";
 import type { Mascota } from "../types/mascota";
 
-const mascotas: Mascota[] = [
-  {
-    id: "1",
-    name: "Firulais",
-    species: "perro",
-    sex: "macho",
-    age: "2 años",
-    size: "mediano",
-    energyLevel: "alta",
-    goodWithKids: true,
-    status: "disponible",
-    description: "Un compañero juguetón, cariñoso y lleno de energía.",
-    images: [{ url: "https://placehold.co/600x400?text=Firulais" }],
-    medicalRecord: {
-      vaccinated: true,
-      neutered: true,
-      dewormed: true,
-    },
-    shelter: "Refugio Central",
-  },
-  {
-    id: "2",
-    name: "Luna",
-    species: "gato",
-    sex: "hembra",
-    age: "1 año",
-    size: "chico",
-    energyLevel: "media",
-    goodWithKids: true,
-    status: "disponible",
-    description: "Una gatita tranquila, dulce y lista para encontrar un hogar.",
-    images: [{ url: "https://placehold.co/600x400?text=Luna" }],
-    medicalRecord: {
-      vaccinated: true,
-      neutered: false,
-      dewormed: true,
-    },
-    shelter: "Refugio Central",
-  },
-];
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000/api";
+
+function extraerMascotas(payload: unknown): Mascota[] {
+  if (Array.isArray(payload)) return payload as Mascota[];
+  if (payload && typeof payload === "object") {
+    const obj = payload as Record<string, unknown>;
+    if (Array.isArray(obj.mascotas)) return obj.mascotas as Mascota[];
+    if (Array.isArray(obj.data)) return obj.data as Mascota[];
+  }
+  return [];
+}
 
 export default function Adoptar() {
+  const [mascotas, setMascotas] = useState<Mascota[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState("");
+
   const [filtros, setFiltros] = useState<FiltrosBusqueda>({
     termino: "",
     especie: "todos",
     edad: "todas",
   });
 
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const obtenerMascotas = async () => {
+      setCargando(true);
+      setError("");
+
+      try {
+        const respuesta = await fetch(`${API_URL}/mascotas`, {
+          signal: controller.signal,
+        });
+
+        if (!respuesta.ok) {
+          throw new Error(`Error ${respuesta.status} al cargar mascotas`);
+        }
+
+        const data = await respuesta.json();
+        const lista = extraerMascotas(data);
+        setMascotas(lista);
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return;
+        setError(
+          "No se pudieron cargar las mascotas desde el servidor. Verificá que el backend esté corriendo."
+        );
+      } finally {
+        setCargando(false);
+      }
+    };
+
+    obtenerMascotas();
+    return () => controller.abort();
+  }, []);
+
   const mascotasFiltradas = mascotas.filter((mascota) => {
-    const termino = filtros.termino.toLowerCase();
+    const termino = filtros.termino.trim().toLowerCase();
+    const edadTexto =
+      mascota.age !== undefined && mascota.age !== null
+        ? String(mascota.age).toLowerCase()
+        : "";
 
     const coincideTermino =
       termino === "" ||
-      mascota.name.toLowerCase().includes(termino) ||
-      mascota.species.toLowerCase().includes(termino) ||
-      (mascota.age?.toLowerCase().includes(termino) ?? false);
+      mascota.name?.toLowerCase().includes(termino) ||
+      mascota.species?.toLowerCase().includes(termino) ||
+      edadTexto.includes(termino);
 
     const coincideEspecie =
       filtros.especie === "todos" ||
-      mascota.species.toLowerCase() === filtros.especie.toLowerCase();
+      mascota.species?.toLowerCase() === filtros.especie.toLowerCase();
 
     const coincideEdad =
       filtros.edad === "todas" ||
-      (mascota.age?.toLowerCase().includes(filtros.edad.toLowerCase()) ??
-        false);
+      edadTexto.includes(filtros.edad.toLowerCase());
 
     return coincideTermino && coincideEspecie && coincideEdad;
   });
@@ -97,7 +108,15 @@ export default function Adoptar() {
           </div>
         </div>
 
-        {mascotasFiltradas.length > 0 ? (
+        {cargando ? (
+          <div className="rounded-2xl border border-[#f0dfa0] bg-white p-10 text-center text-[#756b5b]">
+            Cargando mascotas disponibles...
+          </div>
+        ) : error ? (
+          <div className="rounded-2xl border border-red-300 bg-red-50 p-8 text-center">
+            <p className="font-semibold text-red-700">{error}</p>
+          </div>
+        ) : mascotasFiltradas.length > 0 ? (
           <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
             {mascotasFiltradas.map((mascota) => (
               <TarjetaMascota
@@ -109,17 +128,21 @@ export default function Adoptar() {
         ) : (
           <div className="rounded-2xl border border-[#f0dfa0] bg-white p-8 text-center">
             <p className="text-base font-semibold text-[#29251f]">
-              No encontramos mascotas que coincidan con "{filtros.termino}".
+              {filtros.termino
+                ? `No encontramos mascotas que coincidan con "${filtros.termino}".`
+                : "No hay mascotas disponibles por el momento."}
             </p>
-            <button
-              type="button"
-              onClick={() =>
-                setFiltros({ termino: "", especie: "todos", edad: "todas" })
-              }
-              className="mt-4 rounded-lg bg-[#f5a000] px-4 py-2 text-sm font-semibold text-[#29251f] transition hover:bg-[#e58e00] cursor-pointer"
-            >
-              Ver todas las mascotas
-            </button>
+            {filtros.termino && (
+              <button
+                type="button"
+                onClick={() =>
+                  setFiltros({ termino: "", especie: "todos", edad: "todas" })
+                }
+                className="mt-4 rounded-lg bg-[#f5a000] px-4 py-2 text-sm font-semibold text-[#29251f] transition hover:bg-[#e58e00] cursor-pointer"
+              >
+                Ver todas las mascotas
+              </button>
+            )}
           </div>
         )}
       </section>
