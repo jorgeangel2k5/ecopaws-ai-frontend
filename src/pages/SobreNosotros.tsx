@@ -80,7 +80,7 @@ export default function SobreNosotros() {
   ];
 
   return (
-    <section className="min-h-[calc(100vh-4rem)] bg-zinc-950 text-white px-4 py-14">
+    <section className="min-h-[calc(100vh-4rem)] bg-zinc-950 text-white px-4 py-14 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto space-y-14">
         {/* Encabezado principal */}
         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8 md:p-10 shadow-2xl text-center">
@@ -90,11 +90,11 @@ export default function SobreNosotros() {
             className="w-20 h-20 object-cover rounded-full ring-2 ring-amber-500/60 mx-auto mb-5"
           />
 
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-500 mb-2">
+          <span className="inline-block rounded-full border border-amber-500/30 bg-amber-500/15 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-amber-400 mb-3">
             Nuestra misión
-          </p>
+          </span>
 
-          <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
+          <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-white">
             Sobre{" "}
             <span className="text-amber-500">
               EcoPaws <span className="text-white">IA</span>
@@ -111,14 +111,14 @@ export default function SobreNosotros() {
           <div className="mt-7 flex flex-wrap items-center justify-center gap-4">
             <Link
               to="/adoptar"
-              className="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold text-sm px-6 py-3 rounded-xl shadow-lg shadow-amber-500/20 transition-colors"
+              className="rounded-xl bg-amber-500 px-6 py-3 text-sm font-bold text-zinc-950 hover:bg-amber-400 shadow-lg shadow-amber-500/20 transition-colors"
             >
               Ver mascotas en adopción
             </Link>
 
             <Link
               to="/como-ayudar"
-              className="border border-zinc-700 hover:border-amber-500 text-zinc-200 hover:text-amber-500 font-semibold text-sm px-6 py-3 rounded-xl transition-colors"
+              className="rounded-xl border border-zinc-700 bg-zinc-950 px-6 py-3 text-sm font-semibold text-zinc-200 hover:border-amber-500 hover:text-amber-400 transition-colors"
             >
               Cómo ayudar
             </Link>
@@ -136,7 +136,7 @@ export default function SobreNosotros() {
                 <h2 className="text-lg font-bold text-amber-500 mb-2.5">
                   {pilar.titulo}
                 </h2>
-                <p className="text-sm text-zinc-300 leading-relaxed">
+                <p className="text-sm text-zinc-400 leading-relaxed">
                   {pilar.descripcion}
                 </p>
               </div>
@@ -147,10 +147,10 @@ export default function SobreNosotros() {
         {/* Equipo de desarrollo */}
         <div className="space-y-6">
           <div className="text-center">
-            <p className="text-xs font-semibold uppercase tracking-widest text-amber-500 mb-2">
+            <span className="inline-block rounded-full border border-amber-500/30 bg-amber-500/15 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-amber-400 mb-2">
               Quiénes lo hacemos posible
-            </p>
-            <h2 className="text-2xl md:text-3xl font-bold tracking-tight">
+            </span>
+            <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
               Equipo de desarrollo
             </h2>
             <p className="text-sm text-zinc-400 mt-2 max-w-xl mx-auto">
@@ -181,33 +181,13 @@ export default function SobreNosotros() {
                   href={dev.github}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-4 inline-flex items-center text-xs font-semibold text-amber-500 hover:text-amber-400 transition-colors"
+                  className="mt-4 inline-flex items-center text-xs font-bold text-amber-500 hover:text-amber-400 transition-colors"
                 >
                   Ver GitHub →
                 </a>
               </article>
             ))}
           </div>
-        </div>
-
-        {/* Cierre / Invitación */}
-        <div className="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-8 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div>
-            <h2 className="text-xl font-bold">
-              ¿Querés ser parte de la comunidad?
-            </h2>
-            <p className="text-sm text-zinc-400 mt-1">
-              Creá tu cuenta para seguir solicitudes, colaborar o sumar tu
-              granito de arena.
-            </p>
-          </div>
-
-          <Link
-            to="/registro"
-            className="shrink-0 bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold text-sm px-5 py-3 rounded-xl transition-colors"
-          >
-            Crear cuenta
-          </Link>
         </div>
       </div>
     </section>

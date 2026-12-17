@@ -111,22 +111,22 @@ export default function ModalQuizIA({ abierto, onCerrar }: ModalQuizIAProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#29251f]/45 backdrop-blur-xs px-4 transition-opacity duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/75 backdrop-blur-xs px-4 transition-opacity duration-200"
       onClick={onCerrar}
     >
       <div
-        className="w-full max-w-md rounded-3xl border border-[#f0e2be] bg-[#fffbed] p-6 text-[#29251f] shadow-2xl transition-all duration-200 animate-[fadeIn_0.2s_ease-out]"
+        className="w-full max-w-md rounded-3xl border border-zinc-800 bg-zinc-900 p-6 text-white shadow-2xl transition-all duration-200 animate-[fadeIn_0.2s_ease-out]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[#f0e2be] pb-4">
+        <div className="flex items-start justify-between gap-3 border-b border-zinc-800 pb-4">
           <div>
-            <span className="inline-block rounded-full bg-[#fff0b5] px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[#a85d00]">
+            <span className="inline-block rounded-full border border-amber-500/30 bg-amber-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-400">
               ✦ Asistente IA
             </span>
-            <h2 className="mt-2 text-lg font-extrabold text-[#29251f]">
+            <h2 className="mt-2 text-lg font-extrabold text-white">
               Test de compatibilidad
             </h2>
-            <p className="mt-0.5 text-xs text-[#756b5b]">
+            <p className="mt-0.5 text-xs text-zinc-400">
               Contanos sobre tu hogar para sugerirte una mascota ideal.
             </p>
           </div>
@@ -135,7 +135,7 @@ export default function ModalQuizIA({ abierto, onCerrar }: ModalQuizIAProps) {
             type="button"
             onClick={onCerrar}
             aria-label="Cerrar modal"
-            className="rounded-full p-2 text-sm font-semibold text-[#756b5b] hover:bg-[#fff0b5] hover:text-[#29251f] transition-colors cursor-pointer"
+            className="rounded-full p-2 text-sm font-semibold text-zinc-400 hover:bg-zinc-800 hover:text-white transition-colors cursor-pointer"
           >
             ✕
           </button>
@@ -144,14 +144,14 @@ export default function ModalQuizIA({ abierto, onCerrar }: ModalQuizIAProps) {
         {!resultado ? (
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <div>
-              <label className="block text-xs font-bold text-[#29251f]">
+              <label className="block text-xs font-bold text-zinc-200">
                 ¿Cómo es el espacio del hogar?
               </label>
               <select
                 name="espacio"
                 value={form.espacio}
                 onChange={handleChange}
-                className="mt-1.5 w-full rounded-xl border border-[#e6d5a8] bg-white px-3.5 py-2.5 text-sm text-[#29251f] shadow-2xs focus:border-[#a85d00] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-white shadow-2xs focus:border-amber-500 focus:outline-none"
               >
                 <option value="Departamento">Departamento</option>
                 <option value="Casa con patio">Casa con patio</option>
@@ -160,14 +160,14 @@ export default function ModalQuizIA({ abierto, onCerrar }: ModalQuizIAProps) {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#29251f]">
+              <label className="block text-xs font-bold text-zinc-200">
                 Tiempo disponible por día
               </label>
               <select
                 name="tiempoDisponible"
                 value={form.tiempoDisponible}
                 onChange={handleChange}
-                className="mt-1.5 w-full rounded-xl border border-[#e6d5a8] bg-white px-3.5 py-2.5 text-sm text-[#29251f] shadow-2xs focus:border-[#a85d00] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-white shadow-2xs focus:border-amber-500 focus:outline-none"
               >
                 <option value="Menos de 2 horas">Menos de 2 horas</option>
                 <option value="2 a 4 horas diarias">2 a 4 horas diarias</option>
@@ -175,19 +175,19 @@ export default function ModalQuizIA({ abierto, onCerrar }: ModalQuizIAProps) {
               </select>
             </div>
 
-            <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-[#e6d5a8] bg-white px-4 py-3 text-xs font-medium text-[#29251f] hover:border-[#a85d00]/60 transition-colors">
+            <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-950/60 px-4 py-3 text-xs font-medium text-zinc-200 hover:border-zinc-700 transition-colors">
               <input
                 type="checkbox"
                 name="presenciaNinos"
                 checked={form.presenciaNinos}
                 onChange={handleChange}
-                className="h-4 w-4 rounded accent-[#a85d00]"
+                className="h-4 w-4 rounded accent-amber-500"
               />
               <span>Hay niños en casa</span>
             </label>
 
             {error && (
-              <p className="rounded-xl border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+              <p className="rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs font-medium text-red-300">
                 {error}
               </p>
             )}
@@ -196,14 +196,14 @@ export default function ModalQuizIA({ abierto, onCerrar }: ModalQuizIAProps) {
               <button
                 type="button"
                 onClick={onCerrar}
-                className="rounded-full border border-[#e6d5a8] bg-white px-4 py-2 text-xs font-semibold text-[#756b5b] hover:bg-[#fff0b5]/60 hover:text-[#29251f] transition-colors cursor-pointer"
+                className="rounded-full border border-zinc-700 bg-zinc-800 px-4 py-2 text-xs font-semibold text-zinc-300 hover:bg-zinc-700 transition-colors cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={cargando}
-                className="rounded-full bg-[#a85d00] px-5 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#8f4f00] disabled:opacity-60 transition-colors cursor-pointer"
+                className="rounded-full bg-amber-500 px-5 py-2.5 text-xs font-bold text-zinc-950 shadow-lg shadow-amber-500/20 hover:bg-amber-400 disabled:opacity-60 transition-colors cursor-pointer"
               >
                 {cargando ? "Analizando..." : "Buscar mascota ideal"}
               </button>
@@ -211,7 +211,7 @@ export default function ModalQuizIA({ abierto, onCerrar }: ModalQuizIAProps) {
           </form>
         ) : (
           <div className="mt-5 space-y-4">
-            <div className="rounded-2xl border border-[#e6d5a8] bg-white p-4 shadow-2xs">
+            <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4 shadow-2xs">
               {mascota?.images?.[0]?.url && (
                 <img
                   src={mascota.images[0].url}
@@ -225,13 +225,13 @@ export default function ModalQuizIA({ abierto, onCerrar }: ModalQuizIAProps) {
               )}
 
               <div className="flex items-center justify-between gap-2">
-                <p className="text-base font-extrabold text-[#29251f]">
+                <p className="text-base font-extrabold text-white">
                   {mascota?.name ||
                     recomendacion?.nombreMascota ||
                     "Tu compañero ideal"}
                 </p>
                 {typeof recomendacion?.puntajeCompatibilidad === "number" && (
-                  <span className="rounded-full bg-[#fff0b5] px-3 py-1 text-xs font-bold text-[#a85d00]">
+                  <span className="rounded-full border border-amber-500/30 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-400">
                     {recomendacion.puntajeCompatibilidad}% match
                   </span>
                 )}
@@ -240,24 +240,24 @@ export default function ModalQuizIA({ abierto, onCerrar }: ModalQuizIAProps) {
               {(mascota?.species || mascota?.size || mascota?.energyLevel) && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {mascota.species && (
-                    <span className="rounded-full bg-[#fffbed] px-2.5 py-0.5 text-[11px] font-medium text-[#756b5b] border border-[#f0e2be]">
+                    <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-0.5 text-[11px] font-medium text-zinc-300">
                       {mascota.species}
                     </span>
                   )}
                   {mascota.size && (
-                    <span className="rounded-full bg-[#fffbed] px-2.5 py-0.5 text-[11px] font-medium text-[#756b5b] border border-[#f0e2be]">
+                    <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-0.5 text-[11px] font-medium text-zinc-300">
                       {mascota.size}
                     </span>
                   )}
                   {mascota.energyLevel && (
-                    <span className="rounded-full bg-[#fffbed] px-2.5 py-0.5 text-[11px] font-medium text-[#756b5b] border border-[#f0e2be]">
+                    <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-0.5 text-[11px] font-medium text-zinc-300">
                       Energía: {mascota.energyLevel}
                     </span>
                   )}
                 </div>
               )}
 
-              <p className="mt-3 text-xs leading-relaxed text-[#756b5b]">
+              <p className="mt-3 text-xs leading-relaxed text-zinc-400">
                 {recomendacion?.motivo}
               </p>
             </div>
@@ -266,14 +266,14 @@ export default function ModalQuizIA({ abierto, onCerrar }: ModalQuizIAProps) {
               <button
                 type="button"
                 onClick={reiniciar}
-                className="rounded-full border border-[#e6d5a8] bg-white px-4 py-2 text-xs font-semibold text-[#756b5b] hover:bg-[#fff0b5]/60 hover:text-[#29251f] transition-colors cursor-pointer"
+                className="rounded-full border border-zinc-700 bg-zinc-800 px-4 py-2 text-xs font-semibold text-zinc-300 hover:bg-zinc-700 transition-colors cursor-pointer"
               >
                 Volver a intentar
               </button>
               <button
                 type="button"
                 onClick={onCerrar}
-                className="rounded-full bg-[#a85d00] px-5 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#8f4f00] transition-colors cursor-pointer"
+                className="rounded-full bg-amber-500 px-5 py-2.5 text-xs font-bold text-zinc-950 shadow-lg shadow-amber-500/20 hover:bg-amber-400 transition-colors cursor-pointer"
               >
                 Listo
               </button>

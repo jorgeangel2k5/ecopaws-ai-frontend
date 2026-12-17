@@ -13,55 +13,59 @@ const ETIQUETA_ESTADO: Record<EstadoMascota, string> = {
 
 export default function TarjetaMascota({ mascota }: Props) {
   const imagenUrl =
-    mascota.images[0]?.url || "https://placehold.co/600x400?text=EcoPaws+IA";
+    mascota.images?.[0]?.url || "https://placehold.co/600x400?text=EcoPaws+IA";
   const detalleId = mascota._id ?? mascota.id;
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-[#f0dfa0] bg-[#fffbed] shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+    <article className="flex h-full min-h-[440px] flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 text-white shadow-xl transition duration-300 hover:-translate-y-1 hover:border-amber-500/40 hover:shadow-2xl">
       <img
         src={imagenUrl}
         alt={mascota.name}
-        className="h-56 w-full object-cover"
+        className="h-56 w-full shrink-0 object-cover"
       />
 
-      <div className="space-y-4 p-5">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xl font-bold text-[#29251f]">
-            {mascota.name}
-          </h3>
+      <div className="flex flex-1 flex-col justify-between gap-4 p-5">
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="line-clamp-1 text-xl font-bold text-white">
+              {mascota.name}
+            </h3>
 
-          <span className="rounded-full bg-[#fff0b5] px-3 py-1 text-xs font-semibold text-[#a85d00]">
-            {ETIQUETA_ESTADO[mascota.status]}
-          </span>
+            <span className="shrink-0 rounded-full border border-amber-500/30 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-400">
+              {ETIQUETA_ESTADO[mascota.status] ?? mascota.status}
+            </span>
+          </div>
+
+          <p className="line-clamp-1 text-sm font-medium text-zinc-400">
+            {mascota.species}
+            {mascota.age ? ` · ${mascota.age}` : ""} · {mascota.sex} ·{" "}
+            {mascota.size}
+          </p>
+
+          {mascota.description && (
+            <p className="line-clamp-3 text-sm leading-relaxed text-zinc-300">
+              {mascota.description}
+            </p>
+          )}
         </div>
 
-        <p className="text-sm font-medium text-[#765d39]">
-          {mascota.species}
-          {mascota.age ? ` · ${mascota.age}` : ""} · {mascota.sex} ·{" "}
-          {mascota.size}
-        </p>
-
-        {mascota.description && (
-          <p className="text-sm leading-relaxed text-[#665e50]">
-            {mascota.description}
-          </p>
-        )}
-
-        {detalleId ? (
-          <Link
-            to={`/mascota/${detalleId}`}
-            className="block w-full rounded-lg bg-[#f5a000] px-4 py-3 text-center font-semibold text-[#29251f] transition hover:bg-[#e58e00]"
-          >
-            Conocer más
-          </Link>
-        ) : (
-          <button
-            type="button"
-            className="w-full rounded-lg bg-[#f5a000] px-4 py-3 font-semibold text-[#29251f] transition hover:bg-[#e58e00] cursor-pointer"
-          >
-            Conocer más
-          </button>
-        )}
+        <div className="mt-auto pt-1">
+          {detalleId ? (
+            <Link
+              to={`/mascota/${detalleId}`}
+              className="block w-full rounded-xl bg-amber-500 px-4 py-3 text-center text-sm font-bold text-zinc-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-400"
+            >
+              Conocer más
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="w-full rounded-xl bg-amber-500 px-4 py-3 text-sm font-bold text-zinc-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-400 cursor-pointer"
+            >
+              Conocer más
+            </button>
+          )}
+        </div>
       </div>
     </article>
   );
