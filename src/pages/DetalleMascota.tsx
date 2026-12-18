@@ -213,10 +213,10 @@ export default function DetalleMascota() {
         {/* Descripción */}
         <div className="flex min-w-0 flex-col gap-4 rounded-3xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
           <h2 className="text-2xl font-bold text-amber-500">Sobre mí</h2>
-          <p className="text-sm leading-relaxed text-zinc-200 break-words">
+          <p className="text-sm leading-relaxed text-zinc-200 wrap-break-word">
             {mascota.description || 'Sin descripción'}
           </p>
-          <p className="text-sm leading-relaxed text-zinc-300 break-words">
+          <p className="text-sm leading-relaxed text-zinc-300 wrap-break-word">
             {mascota.story || 'Sin historia disponible'}
           </p>
         </div>
@@ -224,7 +224,7 @@ export default function DetalleMascota() {
         {/* Refugio y ficha médica */}
         <div className="flex min-w-0 flex-col gap-4 rounded-3xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
           <h2 className="text-2xl font-bold text-amber-500">Refugio</h2>
-          <p className="text-sm text-zinc-300 break-words">{refugioTexto}</p>
+          <p className="text-sm text-zinc-300 wrap-break-word">{refugioTexto}</p>
           <hr className="border-zinc-800" />
           <h2 className="text-2xl font-bold text-amber-500">Ficha médica</h2>
           <p className="text-base font-semibold">
@@ -247,7 +247,7 @@ export default function DetalleMascota() {
           </p>
           <p className="text-base font-semibold">
             Observaciones:{' '}
-            <span className="text-amber-400 break-words">
+            <span className="text-amber-400 wrap-break-word">
               {mascota.medicalRecord?.notes || 'Sin observaciones'}
             </span>
           </p>
