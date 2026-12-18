@@ -84,7 +84,7 @@ export default function TarjetaMascota({ mascota }: Props) {
           ) : (
             <button
               type="button"
-              className="w-full rounded-xl bg-amber-500 px-4 py-3 text-sm font-bold text-zinc-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-400 cursor-pointer"
+              className="w-full cursor-pointer rounded-xl bg-amber-500 px-4 py-3 text-sm font-bold text-zinc-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-400"
             >
               Conocer más
             </button>

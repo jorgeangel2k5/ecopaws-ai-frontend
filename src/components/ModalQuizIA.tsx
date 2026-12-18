@@ -35,6 +35,27 @@ interface QuizRespuesta {
   error?: string;
 }
 
+const capitalizarTexto = (valor?: string) => {
+  const limpio = (valor ?? "").trim().replace(/_/g, " ");
+  if (!limpio) return "";
+  return limpio.charAt(0).toUpperCase() + limpio.slice(1).toLowerCase();
+};
+
+const capitalizarPalabras = (valor?: string) =>
+  (valor ?? "")
+    .trim()
+    .replace(/_/g, " ")
+    .replace(/(^|\s)([a-záéíóúñü])/gi, (_match, espacio, letra) =>
+      `${espacio}${letra.toUpperCase()}`
+    );
+
+const capitalizarOraciones = (valor?: string) =>
+  (valor ?? "")
+    .trim()
+    .replace(/(^\s*|[.!?]\s+)([a-záéíóúñü])/g, (_match, prefijo, letra) =>
+      `${prefijo}${letra.toUpperCase()}`
+    );
+
 const VALORES_INICIALES: QuizFormState = {
   espacio: "Departamento",
   tiempoDisponible: "2 a 4 horas diarias",
@@ -108,6 +129,14 @@ export default function ModalQuizIA({ abierto, onCerrar }: ModalQuizIAProps) {
 
   const mascota = resultado?.mascota;
   const recomendacion = resultado?.recomendacion;
+
+  const nombreFormateado = capitalizarPalabras(
+    mascota?.name || recomendacion?.nombreMascota || "Tu compañero ideal"
+  );
+  const especieFormateada = capitalizarTexto(mascota?.species);
+  const tamanoFormateado = capitalizarTexto(mascota?.size);
+  const energiaFormateada = capitalizarTexto(mascota?.energyLevel);
+  const motivoFormateado = capitalizarOraciones(recomendacion?.motivo);
 
   return (
     <div
@@ -215,20 +244,14 @@ export default function ModalQuizIA({ abierto, onCerrar }: ModalQuizIAProps) {
               {mascota?.images?.[0]?.url && (
                 <img
                   src={mascota.images[0].url}
-                  alt={
-                    mascota.name ||
-                    recomendacion?.nombreMascota ||
-                    "Mascota recomendada"
-                  }
+                  alt={nombreFormateado}
                   className="mb-3.5 h-44 w-full rounded-xl object-cover"
                 />
               )}
 
               <div className="flex items-center justify-between gap-2">
                 <p className="text-base font-extrabold text-white">
-                  {mascota?.name ||
-                    recomendacion?.nombreMascota ||
-                    "Tu compañero ideal"}
+                  {nombreFormateado}
                 </p>
                 {typeof recomendacion?.puntajeCompatibilidad === "number" && (
                   <span className="rounded-full border border-amber-500/30 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-400">
@@ -237,29 +260,31 @@ export default function ModalQuizIA({ abierto, onCerrar }: ModalQuizIAProps) {
                 )}
               </div>
 
-              {(mascota?.species || mascota?.size || mascota?.energyLevel) && (
+              {(especieFormateada || tamanoFormateado || energiaFormateada) && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {mascota.species && (
+                  {especieFormateada && (
                     <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-0.5 text-[11px] font-medium text-zinc-300">
-                      {mascota.species}
+                      {especieFormateada}
                     </span>
                   )}
-                  {mascota.size && (
+                  {tamanoFormateado && (
                     <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-0.5 text-[11px] font-medium text-zinc-300">
-                      {mascota.size}
+                      {tamanoFormateado}
                     </span>
                   )}
-                  {mascota.energyLevel && (
+                  {energiaFormateada && (
                     <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-0.5 text-[11px] font-medium text-zinc-300">
-                      Energía: {mascota.energyLevel}
+                      Energía: {energiaFormateada}
                     </span>
                   )}
                 </div>
               )}
 
-              <p className="mt-3 text-xs leading-relaxed text-zinc-400">
-                {recomendacion?.motivo}
-              </p>
+              {motivoFormateado && (
+                <p className="mt-3 text-xs leading-relaxed text-zinc-400">
+                  {motivoFormateado}
+                </p>
+              )}
             </div>
 
             <div className="flex items-center justify-end gap-2.5">

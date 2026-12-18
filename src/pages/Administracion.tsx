@@ -33,6 +33,11 @@ const normalizarMinuscula = <T extends string>(valor: string | undefined, fallba
   return (limpio || fallback) as T;
 };
 
+interface ImagenMascota {
+  url: string;
+  publicId?: string;
+}
+
 interface FormMascotaState {
   name: string;
   species: EspecieMascota;
@@ -44,8 +49,7 @@ interface FormMascotaState {
   status: EstadoMascota;
   description: string;
   story: string;
-  imageUrl: string;
-  imagePublicId?: string;
+  images: ImagenMascota[];
   vaccinated: boolean;
   neutered: boolean;
   dewormed: boolean;
@@ -64,8 +68,7 @@ const FORM_VACIO: FormMascotaState = {
   status: 'disponible' as EstadoMascota,
   description: '',
   story: '',
-  imageUrl: '',
-  imagePublicId: undefined,
+  images: [],
   vaccinated: false,
   neutered: false,
   dewormed: false,
@@ -86,7 +89,7 @@ export default function Administracion() {
   const [generandoHistoria, setGenerandoHistoria] = useState(false);
   const [mensajeIA, setMensajeIA] = useState<string | null>(null);
 
-  const [archivoImagen, setArchivoImagen] = useState<File | null>(null);
+  const [archivosImagen, setArchivosImagen] = useState<File[]>([]);
   const [subiendoImagen, setSubiendoImagen] = useState(false);
   const [mensajeImagen, setMensajeImagen] = useState<string | null>(null);
 
@@ -165,7 +168,7 @@ export default function Administracion() {
   const limpiarMensajesFormulario = () => {
     setMensajeIA(null);
     setMensajeImagen(null);
-    setArchivoImagen(null);
+    setArchivosImagen([]);
   };
 
   const abrirCrear = () => {
@@ -188,8 +191,9 @@ export default function Administracion() {
       status: normalizarMinuscula<EstadoMascota>(m.status, 'disponible' as EstadoMascota),
       description: m.description ?? '',
       story: m.story ?? '',
-      imageUrl: m.images?.[0]?.url ?? '',
-      imagePublicId: m.images?.[0]?.publicId,
+      images: Array.isArray(m.images)
+        ? m.images.filter((img): img is ImagenMascota => Boolean(img?.url))
+        : [],
       vaccinated: m.medicalRecord?.vaccinated ?? false,
       neutered: m.medicalRecord?.neutered ?? false,
       dewormed: m.medicalRecord?.dewormed ?? false,
@@ -201,14 +205,14 @@ export default function Administracion() {
   };
 
   const handleSeleccionarArchivo = (e: ChangeEvent<HTMLInputElement>) => {
-    const archivo = e.target.files?.[0] ?? null;
-    setArchivoImagen(archivo);
+    const seleccionados = Array.from(e.target.files ?? []);
+    setArchivosImagen(seleccionados);
     setMensajeImagen(null);
   };
 
   const handleSubirACloudinary = async () => {
-    if (!archivoImagen) {
-      setMensajeImagen('Seleccioná una imagen antes de subir.');
+    if (archivosImagen.length === 0) {
+      setMensajeImagen('Seleccioná al menos una imagen antes de subir.');
       return;
     }
 
@@ -222,7 +226,9 @@ export default function Administracion() {
 
     try {
       const formData = new FormData();
-      formData.append('imagenes', archivoImagen);
+      archivosImagen.forEach((archivo) => {
+        formData.append('imagenes', archivo);
+      });
 
       const res = await fetch(SUBIR_IMG_BASE_URL, {
         method: 'POST',
@@ -235,39 +241,70 @@ export default function Administracion() {
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok || data.ok === false) {
-        setMensajeImagen(data.message || 'Error al subir la imagen al servidor.');
+        setMensajeImagen(data.message || 'Error al subir las imágenes al servidor.');
         return;
       }
 
-      const primeraImagen = Array.isArray(data.images) ? data.images[0] : undefined;
-      const urlSubida = primeraImagen?.url ?? data.url;
-      const publicId = primeraImagen?.publicId ?? data.publicId;
+      const imagenesSubidas: ImagenMascota[] = Array.isArray(data.images)
+        ? data.images
+            .filter((img: { url?: unknown }) => typeof img?.url === 'string' && img.url.trim())
+            .map((img: { url: string; publicId?: string }) => ({
+              url: img.url.trim(),
+              ...(typeof img.publicId === 'string' && img.publicId.trim()
+                ? { publicId: img.publicId.trim() }
+                : {}),
+            }))
+        : data.url
+          ? [
+              {
+                url: String(data.url).trim(),
+                ...(typeof data.publicId === 'string' && data.publicId.trim()
+                  ? { publicId: data.publicId.trim() }
+                  : {}),
+              },
+            ]
+          : [];
 
-      if (typeof urlSubida !== 'string' || !urlSubida.trim()) {
-        setMensajeImagen('El servidor no devolvió una URL de imagen válida.');
+      if (imagenesSubidas.length === 0) {
+        setMensajeImagen('El servidor no devolvió URLs de imágenes válidas.');
         return;
       }
 
-      setForm((prev) => ({
-        ...prev,
-        imageUrl: urlSubida.trim(),
-        imagePublicId: typeof publicId === 'string' ? publicId : undefined,
-      }));
+      let imagenesActualizadas: ImagenMascota[] = [];
+      setForm((prev) => {
+        imagenesActualizadas = [...prev.images, ...imagenesSubidas];
+        return {
+          ...prev,
+          images: imagenesActualizadas,
+        };
+      });
 
-      if (Array.isArray(data.images)) {
+      if (editandoId) {
         setMascotas((prev) =>
           prev.map((m) =>
-            getMascotaId(m) === editandoId ? { ...m, images: data.images } : m
+            getMascotaId(m) === editandoId ? { ...m, images: imagenesActualizadas } : m
           )
         );
       }
 
-      setMensajeImagen('Imagen subida a Cloudinary y guardada en la mascota.');
+      setArchivosImagen([]);
+      setMensajeImagen(
+        imagenesSubidas.length === 1
+          ? 'Imagen subida a Cloudinary y agregada a la mascota.'
+          : `${imagenesSubidas.length} imágenes subidas a Cloudinary y agregadas a la mascota.`
+      );
     } catch {
       setMensajeImagen('No se pudo conectar con el servicio de subida.');
     } finally {
       setSubiendoImagen(false);
     }
+  };
+
+  const quitarImagen = (indice: number) => {
+    setForm((prev) => ({
+      ...prev,
+      images: prev.images.filter((_, i) => i !== indice),
+    }));
   };
 
   const handleGenerarHistoriaIA = async () => {
@@ -344,11 +381,11 @@ export default function Administracion() {
     if (
       !form.name.trim() ||
       !form.age.trim() ||
-      !form.imageUrl.trim() ||
+      form.images.length === 0 ||
       !form.description.trim() ||
       !form.story.trim()
     ) {
-      alert('Completá todos los campos obligatorios (incluida la imagen).');
+      alert('Completá todos los campos obligatorios (incluida al menos una imagen).');
       return;
     }
 
@@ -357,9 +394,11 @@ export default function Administracion() {
       return;
     }
 
-    const imagenPayload = form.imagePublicId
-      ? { url: form.imageUrl.trim(), publicId: form.imagePublicId }
-      : { url: form.imageUrl.trim() };
+    const imagenesPayload = form.images.map((img) =>
+      img.publicId
+        ? { url: img.url.trim(), publicId: img.publicId }
+        : { url: img.url.trim() }
+    );
 
     const nombreCorregido = capitalizarPrimera(form.name.trim());
     const edadCorregida = capitalizarPalabras(form.age.trim());
@@ -386,7 +425,7 @@ export default function Administracion() {
       status: estadoNormalizado,
       description: descripcionCorregida,
       story: historiaCorregida,
-      images: [imagenPayload],
+      images: imagenesPayload,
       medicalRecord: {
         vaccinated: form.vaccinated,
         neutered: form.neutered,
@@ -424,9 +463,15 @@ export default function Administracion() {
       if (!res.ok) {
         const detalleError =
           Array.isArray(data.errores) && data.errores.length > 0
-            ? data.errores.map((item: { msg?: string; message?: string }) => item.msg ?? item.message).filter(Boolean).join('\n')
+            ? data.errores
+                .map((item: { msg?: string; message?: string }) => item.msg ?? item.message)
+                .filter(Boolean)
+                .join('\n')
             : Array.isArray(data.errors) && data.errors.length > 0
-              ? data.errors.map((item: { msg?: string; message?: string }) => item.msg ?? item.message).filter(Boolean).join('\n')
+              ? data.errors
+                  .map((item: { msg?: string; message?: string }) => item.msg ?? item.message)
+                  .filter(Boolean)
+                  .join('\n')
               : '';
         const mensajeBase = data.message || data.mensaje || 'No se pudo guardar la mascota.';
         alert(detalleError ? `${mensajeBase}:\n${detalleError}` : mensajeBase);
@@ -472,6 +517,10 @@ export default function Administracion() {
           typeof rawMascota?.story === 'string' && rawMascota.story.trim()
             ? rawMascota.story
             : historiaCorregida,
+        images:
+          Array.isArray(rawMascota?.images) && rawMascota.images.length > 0
+            ? rawMascota.images
+            : imagenesPayload,
       };
 
       if (editandoId) {
@@ -563,12 +612,12 @@ export default function Administracion() {
         });
 
         if (resMascota.ok) {
-          setMascotas((prev) =>
-            prev.map((m) =>
-              getMascotaId(m) === mascotaId ? { ...m, status: 'adoptada' } : m
-            )
-          );
-        }
+  setMascotas((prev) =>
+    prev.map((m) =>
+      getMascotaId(m) === mascotaId ? { ...m, status: 'Adoptada' } : m
+    )
+  );
+}
       }
     } catch {
       // Error de red
@@ -819,39 +868,67 @@ export default function Administracion() {
 
                   <div className="sm:col-span-2 lg:col-span-1">
                     <label className="block text-sm font-medium text-zinc-300 mb-1">
-                      Imagen *
+                      Imágenes *
                     </label>
                     <div className="space-y-2">
                       <input
                         type="file"
+                        multiple
                         accept="image/jpeg,image/png,image/gif,image/webp"
                         onChange={handleSeleccionarArchivo}
                         className="w-full text-xs text-zinc-400 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-amber-500/15 file:text-amber-400 file:font-semibold hover:file:bg-amber-500/25 cursor-pointer"
                       />
                       <button
                         type="button"
-                        disabled={!archivoImagen || subiendoImagen || guardando}
+                        disabled={archivosImagen.length === 0 || subiendoImagen || guardando}
                         onClick={handleSubirACloudinary}
                         className="w-full px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-50 text-amber-400 font-semibold text-xs border border-amber-500/30 transition-colors cursor-pointer"
                       >
-                        {subiendoImagen ? 'Subiendo...' : '☁️ Adjuntar a Cloudinary'}
+                        {subiendoImagen
+                          ? 'Subiendo...'
+                          : `☁️ Adjuntar a Cloudinary${
+                              archivosImagen.length > 0 ? ` (${archivosImagen.length})` : ''
+                            }`}
                       </button>
                     </div>
                   </div>
                 </div>
 
-                {(form.imageUrl || archivoImagen || mensajeImagen) && (
-                  <div className="flex flex-wrap items-center gap-3 bg-zinc-950 border border-zinc-800 rounded-xl p-3">
-                    {form.imageUrl && (
-                      <img
-                        src={form.imageUrl}
-                        alt="Imagen de mascota"
-                        className="w-14 h-14 rounded-xl object-cover border border-zinc-700"
-                      />
+                {(form.images.length > 0 || archivosImagen.length > 0 || mensajeImagen) && (
+                  <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-3">
+                    {form.images.length > 0 && (
+                      <div className="flex flex-wrap gap-3">
+                        {form.images.map((img, idx) => (
+                          <div key={img.publicId ?? `${img.url}-${idx}`} className="relative">
+                            <img
+                              src={img.url}
+                              alt={`Imagen ${idx + 1} de mascota`}
+                              className="w-16 h-16 rounded-xl object-cover border border-zinc-700"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => quitarImagen(idx)}
+                              aria-label={`Quitar imagen ${idx + 1}`}
+                              className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-zinc-900 border border-zinc-700 text-[10px] font-bold text-zinc-200 hover:bg-rose-500 hover:text-white cursor-pointer"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        ))}
+                      </div>
                     )}
+
                     <div className="text-xs space-y-1">
                       <p className="font-medium text-zinc-200">
-                        {archivoImagen ? `Archivo: ${archivoImagen.name}` : 'Imagen vinculada'}
+                        {archivosImagen.length > 0
+                          ? `Archivos seleccionados: ${archivosImagen
+                              .map((f) => f.name)
+                              .join(', ')}`
+                          : `${form.images.length} ${
+                              form.images.length === 1
+                                ? 'imagen vinculada'
+                                : 'imágenes vinculadas'
+                            }`}
                       </p>
                       {mensajeImagen && (
                         <p className="font-medium text-amber-400">{mensajeImagen}</p>
@@ -870,27 +947,25 @@ export default function Administracion() {
                     onClick={handleGenerarHistoriaIA}
                     className="px-4 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-50 text-amber-400 font-semibold text-xs border border-amber-500/30 transition-colors cursor-pointer"
                   >
-                    {generandoHistoria ? 'Generando con IA...' : '✨ Generar historia con IA'}
+                    {generandoHistoria ? 'Generando...' : '✨ Generar historia con IA'}
                   </button>
                 </div>
 
                 {mensajeIA && (
-                  <p className="text-xs font-medium text-amber-400 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2">
-                    {mensajeIA}
-                  </p>
+                  <p className="text-xs font-medium text-amber-400">{mensajeIA}</p>
                 )}
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-zinc-300 mb-1">
-                      Descripción corta *
+                      Descripción *
                     </label>
                     <textarea
                       required
-                      rows={5}
+                      rows={3}
                       value={form.description}
                       onChange={(e) => setForm({ ...form, description: e.target.value })}
-                      placeholder="Resumen breve de su personalidad y necesidades..."
+                      placeholder="Resumen breve de la mascota..."
                       className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
                     />
                   </div>
@@ -901,90 +976,94 @@ export default function Administracion() {
                     </label>
                     <textarea
                       required
-                      rows={8}
+                      rows={3}
                       value={form.story}
                       onChange={(e) => setForm({ ...form, story: e.target.value })}
-                      placeholder="Historia de rescate y evolución..."
+                      placeholder="Historia de rescate y personalidad..."
                       className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
                     />
                   </div>
                 </div>
 
-                <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4 space-y-3">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                    Ficha médica y convivencia
-                  </p>
-                  <div className="flex flex-wrap gap-5 text-sm text-zinc-200">
-                    <label className="inline-flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={form.goodWithKids}
-                        onChange={(e) => setForm({ ...form, goodWithKids: e.target.checked })}
-                        className="rounded accent-amber-500"
-                      />
-                      <span>Apto con niños</span>
-                    </label>
-                    <label className="inline-flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={form.vaccinated}
-                        onChange={(e) => setForm({ ...form, vaccinated: e.target.checked })}
-                        className="rounded accent-amber-500"
-                      />
-                      <span>Vacunado</span>
-                    </label>
-                    <label className="inline-flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={form.neutered}
-                        onChange={(e) => setForm({ ...form, neutered: e.target.checked })}
-                        className="rounded accent-amber-500"
-                      />
-                      <span>Castrado</span>
-                    </label>
-                    <label className="inline-flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={form.dewormed}
-                        onChange={(e) => setForm({ ...form, dewormed: e.target.checked })}
-                        className="rounded accent-amber-500"
-                      />
-                      <span>Desparasitado</span>
-                    </label>
-                  </div>
-
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-medium text-zinc-400 mb-1">
+                    <label className="block text-sm font-medium text-zinc-300 mb-1">
                       Notas médicas
                     </label>
                     <input
                       type="text"
                       value={form.medicalNotes}
-                      onChange={(e) =>
-                        setForm({ ...form, medicalNotes: capitalizarOraciones(e.target.value) })
-                      }
-                      placeholder="Controles, medicación o aclaraciones..."
-                      className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
+                      onChange={(e) => setForm({ ...form, medicalNotes: e.target.value })}
+                      placeholder="Ej: Control al día, sin alergias"
+                      className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
                     />
                   </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-300 mb-1">
+                      Refugio (ID)
+                    </label>
+                    <input
+                      type="text"
+                      value={form.shelter}
+                      onChange={(e) => setForm({ ...form, shelter: e.target.value })}
+                      placeholder={usuario?._id || 'ID del refugio'}
+                      className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-6 pt-1 text-sm text-zinc-300">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.goodWithKids}
+                      onChange={(e) => setForm({ ...form, goodWithKids: e.target.checked })}
+                      className="accent-amber-500"
+                    />
+                    Apto con niños
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.vaccinated}
+                      onChange={(e) => setForm({ ...form, vaccinated: e.target.checked })}
+                      className="accent-amber-500"
+                    />
+                    Vacunado
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.neutered}
+                      onChange={(e) => setForm({ ...form, neutered: e.target.checked })}
+                      className="accent-amber-500"
+                    />
+                    Castrado
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.dewormed}
+                      onChange={(e) => setForm({ ...form, dewormed: e.target.checked })}
+                      className="accent-amber-500"
+                    />
+                    Desparasitado
+                  </label>
                 </div>
 
                 <div className="flex justify-end gap-3 pt-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      setMostrarFormulario(false);
-                      setEditandoId(null);
-                      limpiarMensajesFormulario();
-                    }}
-                    className="px-4 py-2 rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold text-sm transition-colors cursor-pointer"
+                    onClick={() => setMostrarFormulario(false)}
+                    className="px-4 py-2 rounded-xl border border-zinc-700 text-zinc-300 text-sm font-semibold hover:bg-zinc-800 cursor-pointer"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
-                    disabled={guardando}
-                    className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
+                    disabled={guardando || subiendoImagen}
+                    className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-zinc-950 text-sm font-bold cursor-pointer"
                   >
                     {guardando ? 'Guardando...' : 'Guardar Mascota'}
                   </button>
@@ -998,14 +1077,12 @@ export default function Administracion() {
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
                 placeholder="Buscar por nombre o especie..."
-                className="flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
+                className="flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
               />
               <select
                 value={filtroStatus}
-                onChange={(e) =>
-                  setFiltroStatus(e.target.value as 'todos' | EstadoMascota)
-                }
-                className="rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                onChange={(e) => setFiltroStatus(e.target.value as 'todos' | EstadoMascota)}
+                className="rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500"
               >
                 <option value="todos">Todos los estados</option>
                 <option value="disponible">Disponible</option>
@@ -1014,57 +1091,49 @@ export default function Administracion() {
               </select>
             </div>
 
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-x-auto shadow-xl">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-zinc-800 text-xs uppercase tracking-wider text-zinc-400">
-                    <th className="py-3.5 px-4">Mascota</th>
-                    <th className="py-3.5 px-4">Especie</th>
-                    <th className="py-3.5 px-4">Edad</th>
-                    <th className="py-3.5 px-4">Estado</th>
-                    <th className="py-3.5 px-4 text-right">Acciones</th>
+            <div className="overflow-x-auto bg-zinc-900 border border-zinc-800 rounded-2xl shadow-xl">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-zinc-800 text-xs uppercase text-zinc-400 bg-zinc-950/60">
+                  <tr>
+                    <th className="px-4 py-3">Mascota</th>
+                    <th className="px-4 py-3">Especie</th>
+                    <th className="px-4 py-3">Edad</th>
+                    <th className="px-4 py-3">Fotos</th>
+                    <th className="px-4 py-3">Estado</th>
+                    <th className="px-4 py-3 text-right">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-800 text-sm">
+                <tbody className="divide-y divide-zinc-800">
                   {mascotasFiltradas.map((m) => {
                     const id = getMascotaId(m);
+                    const totalFotos = Array.isArray(m.images) ? m.images.length : 0;
                     return (
-                      <tr key={id || m.name} className="hover:bg-zinc-800/40">
-                        <td className="py-3 px-4 font-semibold text-white">
-                          <div className="flex items-center gap-3">
-                            {m.images?.[0]?.url && (
-                              <img
-                                src={m.images[0].url}
-                                alt={m.name}
-                                className="w-10 h-10 rounded-lg object-cover border border-zinc-700 shrink-0"
-                              />
-                            )}
-                            <span>{m.name}</span>
-                          </div>
-                        </td>
-                        <td className="py-3 px-4 text-zinc-300 capitalize">{m.species}</td>
-                        <td className="py-3 px-4 text-zinc-300">{m.age}</td>
-                        <td className="py-3 px-4">
+                      <tr key={id} className="hover:bg-zinc-800/40">
+                        <td className="px-4 py-3 font-semibold text-white">{m.name}</td>
+                        <td className="px-4 py-3 text-zinc-300 capitalize">{m.species}</td>
+                        <td className="px-4 py-3 text-zinc-300">{m.age}</td>
+                        <td className="px-4 py-3 text-zinc-400">{totalFotos}</td>
+                        <td className="px-4 py-3">
                           <span
-                            className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badgeStatus(
+                            className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badgeStatus(
                               m.status
                             )}`}
                           >
                             {m.status}
                           </span>
                         </td>
-                        <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
+                        <td className="px-4 py-3 text-right space-x-2">
                           <button
                             type="button"
                             onClick={() => abrirEditar(m)}
-                            className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition-colors cursor-pointer"
+                            className="px-3 py-1 rounded-lg border border-zinc-700 text-xs font-semibold text-zinc-200 hover:border-amber-500 hover:text-amber-400 cursor-pointer"
                           >
                             Editar
                           </button>
                           <button
                             type="button"
                             onClick={() => solicitarEliminar(m)}
-                            className="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 text-xs font-semibold transition-colors cursor-pointer"
+                            className="px-3 py-1 rounded-lg border border-rose-500/40 text-xs font-semibold text-rose-400 hover:bg-rose-500/15 cursor-pointer"
                           >
                             Eliminar
                           </button>
@@ -1074,8 +1143,8 @@ export default function Administracion() {
                   })}
                   {mascotasFiltradas.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="py-8 px-4 text-center text-zinc-400">
-                        No hay mascotas que coincidan con el filtro.
+                      <td colSpan={6} className="px-4 py-8 text-center text-zinc-500">
+                        No hay mascotas para mostrar.
                       </td>
                     </tr>
                   )}
@@ -1087,10 +1156,7 @@ export default function Administracion() {
 
         {pestanaActiva === 'solicitudes' && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-zinc-400">
-                Revisá las postulaciones de adopción y hogar de tránsito.
-              </p>
+            <div className="flex justify-end">
               <select
                 value={filtroSolicitud}
                 onChange={(e) =>
@@ -1105,113 +1171,99 @@ export default function Administracion() {
               </select>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {solicitudesFiltradas.map((sol) => {
-                const id = getSolicitudId(sol);
-                return (
-                  <div
-                    key={id}
-                    className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 shadow-xl space-y-3"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-amber-400">
-                          {sol.tipoSolicitud === 'adopcion' ? 'Adopción' : 'Hogar de tránsito'}
-                        </p>
-                        <h3 className="text-base font-bold text-white mt-0.5">
-                          {obtenerNombreMascota(sol.mascotaId)}
-                        </h3>
-                      </div>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badgeSolicitud(
-                          sol.estado
-                        )}`}
-                      >
-                        {sol.estado}
-                      </span>
-                    </div>
-
-                    <div className="text-xs text-zinc-300 space-y-1 bg-zinc-950 border border-zinc-800 rounded-xl p-3">
-                      <p>
-                        <span className="text-zinc-400">Vivienda:</span>{' '}
-                        <span className="capitalize">{sol.vivienda}</span> ·{' '}
-                        {sol.patioObalcon ? 'Con patio/balcón cerrado' : 'Sin patio/balcón cerrado'}
-                      </p>
-                      <p>
-                        <span className="text-zinc-400">Otras mascotas:</span>{' '}
-                        {sol.tieneMascotas ? 'Sí' : 'No'}
-                      </p>
-                      <p className="pt-1 text-zinc-200">
-                        <span className="text-zinc-400">Motivo:</span> {sol.motivoAdopcion}
-                      </p>
-                    </div>
-
-                    <div className="flex justify-end gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => cambiarEstadoSolicitud(id, 'rechazada')}
-                        className="px-3.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 text-xs font-semibold transition-colors cursor-pointer"
-                      >
-                        Rechazar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => cambiarEstadoSolicitud(id, 'aprobada')}
-                        className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition-colors cursor-pointer"
-                      >
-                        Aprobar
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-
-              {solicitudesFiltradas.length === 0 && (
-                <div className="md:col-span-2 bg-zinc-900 border border-zinc-800 rounded-2xl p-8 text-center text-sm text-zinc-400">
-                  No hay solicitudes en este estado.
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {mascotaAEliminar && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/75 px-4 backdrop-blur-xs"
-            onClick={cancelarEliminar}
-          >
-            <div
-              className="w-full max-w-sm rounded-2xl border border-zinc-800 bg-zinc-900 p-6 text-white shadow-2xl space-y-4"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h3 className="text-lg font-bold text-white">Eliminar mascota</h3>
-              <p className="text-sm text-zinc-400">
-                ¿Seguro que querés eliminar a{' '}
-                <span className="font-semibold text-white">{mascotaAEliminar.name}</span>?
-                Esta acción no se puede deshacer.
-              </p>
-              <div className="flex justify-end gap-2.5 pt-2">
-                <button
-                  type="button"
-                  disabled={eliminandoMascota}
-                  onClick={cancelarEliminar}
-                  className="px-4 py-2 rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-300 cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  disabled={eliminandoMascota}
-                  onClick={confirmarEliminar}
-                  className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 disabled:opacity-50 text-xs font-bold text-white cursor-pointer"
-                >
-                  {eliminandoMascota ? 'Eliminando...' : 'Eliminar'}
-                </button>
-              </div>
+            <div className="overflow-x-auto bg-zinc-900 border border-zinc-800 rounded-2xl shadow-xl">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-zinc-800 text-xs uppercase text-zinc-400 bg-zinc-950/60">
+                  <tr>
+                    <th className="px-4 py-3">Tipo</th>
+                    <th className="px-4 py-3">Mascota</th>
+                    <th className="px-4 py-3">Estado</th>
+                    <th className="px-4 py-3 text-right">Revisión</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-800">
+                  {solicitudesFiltradas.map((s) => {
+                    const id = getSolicitudId(s);
+                    return (
+                      <tr key={id} className="hover:bg-zinc-800/40">
+                        <td className="px-4 py-3 font-medium text-white capitalize">
+                          {s.tipoSolicitud}
+                        </td>
+                        <td className="px-4 py-3 text-zinc-300">
+                          {s.mascotaId ? obtenerNombreMascota(s.mascotaId) : 'General'}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badgeSolicitud(
+                              s.estado
+                            )}`}
+                          >
+                            {s.estado}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right space-x-2">
+                          <button
+                            type="button"
+                            onClick={() => cambiarEstadoSolicitud(id, 'aprobada')}
+                            className="px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/25 cursor-pointer"
+                          >
+                            Aprobar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => cambiarEstadoSolicitud(id, 'rechazada')}
+                            className="px-3 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-xs font-semibold text-rose-400 hover:bg-rose-500/25 cursor-pointer"
+                          >
+                            Rechazar
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {solicitudesFiltradas.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="px-4 py-8 text-center text-zinc-500">
+                        No hay solicitudes para mostrar.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
         )}
       </div>
+
+      {mascotaAEliminar && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
+          <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl space-y-4">
+            <h3 className="text-lg font-bold text-white">Eliminar mascota</h3>
+            <p className="text-sm text-zinc-300">
+              ¿Seguro que querés eliminar a{' '}
+              <span className="font-semibold text-amber-400">{mascotaAEliminar.name}</span>?
+              Esta acción no se puede deshacer.
+            </p>
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                disabled={eliminandoMascota}
+                onClick={cancelarEliminar}
+                className="px-4 py-2 rounded-xl border border-zinc-700 text-sm font-semibold text-zinc-300 hover:bg-zinc-800 cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={eliminandoMascota}
+                onClick={confirmarEliminar}
+                className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 disabled:opacity-50 text-sm font-bold text-white cursor-pointer"
+              >
+                {eliminandoMascota ? 'Eliminando...' : 'Eliminar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
