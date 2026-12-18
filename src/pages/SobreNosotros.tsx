@@ -26,35 +26,35 @@ export default function SobreNosotros() {
       rol: "Equipo de Desarrollo",
       descripcion:
         "Colaboración en la construcción y mejora de la plataforma EcoPaws IA.",
-      github: "https://github.com/",
+      github: "https://github.com/mzn9-12-18",
     },
     {
       nombre: "Carla Castellano Gomez",
       rol: "Desarrolladora Backend",
       descripcion:
         "Implementación de autenticación y roles, administración backend, CRUD de mascotas, validación de solicitudes, reenvío de códigos y notificaciones por email con Brevo.",
-      github: "https://github.com/",
+      github: "https://github.com/ccast89",
     },
     {
       nombre: "Alvaro Cedron",
       rol: "Equipo de Desarrollo",
       descripcion:
         "Colaboración en la construcción y mejora de la plataforma EcoPaws IA.",
-      github: "https://github.com/",
+      github: "https://github.com/alvaromiguelcedron-sudo",
     },
     {
       nombre: "Matias Ramon",
       rol: "Equipo de Desarrollo",
       descripcion:
         "Colaboración en la construcción y mejora de la plataforma EcoPaws IA.",
-      github: "https://github.com/",
+      github: "https://github.com/matias21siglo-star",
     },
     {
       nombre: "Santiago Diaz",
       rol: "Equipo de Desarrollo",
       descripcion:
         "Colaboración en la construcción y mejora de la plataforma EcoPaws IA.",
-      github: "https://github.com/",
+      github: "https://github.com/SantyDiaz12-03",
     },
     {
       nombre: "Jorge Angel",
@@ -68,14 +68,14 @@ export default function SobreNosotros() {
       rol: "Equipo de Desarrollo",
       descripcion:
         "Colaboración en la arquitectura, servicios y conexión con la base de datos del proyecto.",
-      github: "https://github.com/",
+      github: "https://github.com/lautarolunaa00",
     },
     {
       nombre: "Esteban Vellido",
       rol: "Equipo de Desarrollo",
       descripcion:
         "Colaboración en la construcción y mejora de la plataforma EcoPaws IA.",
-      github: "https://github.com/",
+      github: "https://github.com/estebanfabricio203-svg",
     },
   ];
 

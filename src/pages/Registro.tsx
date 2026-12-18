@@ -158,13 +158,7 @@ export default function Registro() {
         return;
       }
 
-      if (data.token) {
-        localStorage.setItem("token", data.token);
-      }
-      const usuarioVerificado = data.usuario ?? data.user;
-      if (usuarioVerificado) {
-        localStorage.setItem("usuario", JSON.stringify(usuarioVerificado));
-      }
+      const correoVerificado = formulario.email.trim().toLowerCase();
 
       setFormulario(FORMULARIO_INICIAL);
       setMostrarPassword(false);
@@ -173,7 +167,10 @@ export default function Registro() {
       setError("");
       setMensajeExito("");
 
-      navigate("/", { replace: true });
+      navigate("/iniciar-sesion", {
+        replace: true,
+        state: { correoVerificado },
+      });
     } catch {
       setError("No se pudo conectar con el servidor. Intentá nuevamente.");
     } finally {
