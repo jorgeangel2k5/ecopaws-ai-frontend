@@ -6,9 +6,9 @@ interface Props {
 }
 
 const ETIQUETA_ESTADO: Record<EstadoMascota, string> = {
-  disponible: "Disponible",
-  en_transito: "En tránsito",
-  adoptada: "Adoptada",
+  Disponible: "Disponible",
+  En_transito: "En tránsito",
+  Adoptada: "Adoptada",
 };
 
 export default function TarjetaMascota({ mascota }: Props) {
