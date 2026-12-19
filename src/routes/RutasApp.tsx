@@ -11,6 +11,7 @@ import Registro from "../pages/Registro";
 import Error404 from "../pages/Error404";
 import Administracion from "../pages/Administracion";
 import { RutaAdmin } from "./RutasAdmin";
+import ResultadoDonacion from "../pages/ResultadoDonacion";
 
 export default function RutasApp() {
   return (
@@ -24,8 +25,11 @@ export default function RutasApp() {
         <Route path="/sobre-nosotros" element={<SobreNosotros />} />
         <Route path="/iniciar-sesion" element={<InicioSesion />} />
         <Route path="/registro" element={<Registro />} />
-        <Route
-          path="/administracion"
+        <Route path="/donacion/exito" element={<ResultadoDonacion tipo="exito" />}/>
+        <Route path="/donacion/pendiente" element={<ResultadoDonacion tipo="pendiente" />}/>
+        <Route path="/donacion/error" element={<ResultadoDonacion tipo="error" />}/>
+        <Route 
+        path="/administracion"
           element={
             <RutaAdmin>
               <Administracion />

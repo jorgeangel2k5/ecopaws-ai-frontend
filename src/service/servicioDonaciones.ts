@@ -37,3 +37,21 @@ export async function crearDonacion(
 
   return resultado;
 }
+export async function obtenerEstadoDonacion(
+  id: string,
+  tokenConsulta: string
+) {
+  const respuesta = await fetch(
+    `${API_URL}/donaciones/${id}?tokenConsulta=${encodeURIComponent(tokenConsulta)}`
+  );
+
+  const resultado = await respuesta.json();
+
+  if (!respuesta.ok || !resultado.ok) {
+    throw new Error(
+      resultado.message || "No se pudo consultar el estado de la donación."
+    );
+  }
+
+  return resultado.donacion;
+}
