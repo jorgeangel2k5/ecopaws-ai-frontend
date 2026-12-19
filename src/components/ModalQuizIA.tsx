@@ -176,32 +176,60 @@ export default function ModalQuizIA({ abierto, onCerrar }: ModalQuizIAProps) {
               <label className="block text-xs font-bold text-zinc-200">
                 ¿Cómo es el espacio del hogar?
               </label>
-              <select
-                name="espacio"
-                value={form.espacio}
-                onChange={handleChange}
-                className="mt-1.5 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-white shadow-2xs focus:border-amber-500 focus:outline-none"
-              >
-                <option value="Departamento">Departamento</option>
-                <option value="Casa con patio">Casa con patio</option>
-                <option value="Casa con patio grande">Casa con patio grande</option>
-              </select>
+              <div className="relative mt-1.5">
+                <select
+                  name="espacio"
+                  value={form.espacio}
+                  onChange={handleChange}
+                  className="w-full appearance-none rounded-xl border border-zinc-700 bg-zinc-950 py-2.5 pl-3.5 pr-10 text-sm text-white shadow-2xs focus:border-amber-500 focus:outline-none"
+                >
+                  <option value="Departamento">Departamento</option>
+                  <option value="Casa con patio">Casa con patio</option>
+                  <option value="Casa con patio grande">Casa con patio grande</option>
+                </select>
+                <svg
+                  className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </div>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-zinc-200">
                 Tiempo disponible por día
               </label>
-              <select
-                name="tiempoDisponible"
-                value={form.tiempoDisponible}
-                onChange={handleChange}
-                className="mt-1.5 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-white shadow-2xs focus:border-amber-500 focus:outline-none"
-              >
-                <option value="Menos de 2 horas">Menos de 2 horas</option>
-                <option value="2 a 4 horas diarias">2 a 4 horas diarias</option>
-                <option value="Más de 4 horas">Más de 4 horas</option>
-              </select>
+              <div className="relative mt-1.5">
+                <select
+                  name="tiempoDisponible"
+                  value={form.tiempoDisponible}
+                  onChange={handleChange}
+                  className="w-full appearance-none rounded-xl border border-zinc-700 bg-zinc-950 py-2.5 pl-3.5 pr-10 text-sm text-white shadow-2xs focus:border-amber-500 focus:outline-none"
+                >
+                  <option value="Menos de 2 horas">Menos de 2 horas</option>
+                  <option value="2 a 4 horas diarias">2 a 4 horas diarias</option>
+                  <option value="Más de 4 horas">Más de 4 horas</option>
+                </select>
+                <svg
+                  className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </div>
             </div>
 
             <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-950/60 px-4 py-3 text-xs font-medium text-zinc-200 hover:border-zinc-700 transition-colors">
