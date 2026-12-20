@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import type { Mascota } from '../types/mascota';
 import ModalSolicitud from '../components/ModalSolicitud';
 
@@ -10,14 +10,6 @@ const capitalizarTexto = (valor?: string) => {
   if (!limpio) return '';
   return limpio.charAt(0).toUpperCase() + limpio.slice(1).toLowerCase();
 };
-
-const capitalizarPalabras = (valor?: string) =>
-  (valor ?? '')
-    .trim()
-    .replace(/_/g, ' ')
-    .replace(/(^|\s)([a-záéíóúñü])/gi, (_match, espacio, letra) =>
-      `${espacio}${letra.toUpperCase()}`
-    );
 
 const formatearEstado = (estado?: string) => {
   const limpio = (estado ?? '').trim().toLowerCase();
@@ -65,15 +57,27 @@ export default function DetalleMascota() {
   }, [id]);
 
   if (cargando) {
-    return <p className="p-6 text-zinc-300">Cargando información de la mascota...</p>;
+    return (
+      <section className="mx-auto max-w-5xl px-4 py-16 text-center text-zinc-400">
+        Cargando información de la mascota...
+      </section>
+    );
   }
 
-  if (error) {
-    return <p className="p-6 text-rose-400">{error}</p>;
-  }
-
-  if (!mascota) {
-    return <p className="p-6 text-zinc-300">No se encontró la mascota.</p>;
+  if (error || !mascota) {
+    return (
+      <section className="mx-auto max-w-xl px-4 py-16 text-center">
+        <p className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-5 text-sm text-rose-300">
+          {error || 'No se encontró la mascota.'}
+        </p>
+        <Link
+          to="/adoptar"
+          className="mt-5 inline-block rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-zinc-950 hover:bg-amber-400 transition"
+        >
+          Volver al catálogo
+        </Link>
+      </section>
+    );
   }
 
   const fotos =
@@ -83,195 +87,212 @@ export default function DetalleMascota() {
 
   const fotoActual = fotos[Math.min(indiceFoto, fotos.length - 1)];
 
-  const irAnterior = () => {
+  const irAnterior = () =>
     setIndiceFoto((prev) => (prev === 0 ? fotos.length - 1 : prev - 1));
-  };
-
-  const irSiguiente = () => {
+  const irSiguiente = () =>
     setIndiceFoto((prev) => (prev === fotos.length - 1 ? 0 : prev + 1));
-  };
 
-  const refugioTexto =
-    typeof mascota.shelter === 'string' && mascota.shelter.trim()
-      ? capitalizarPalabras(mascota.shelter)
-      : 'Información del refugio disponible';
+  const shelter = mascota.shelter as string | { name?: string } | undefined;
+  const nombreRefugio =
+    typeof shelter === 'object' && shelter?.name
+      ? shelter.name
+      : typeof shelter === 'string' && shelter.trim()
+        ? shelter
+        : 'Refugio EcoPaws';
+
+  const estaDisponible = String(mascota.status).toLowerCase() === 'disponible';
+
+  const datosClave = [
+    { label: 'Tamaño', valor: capitalizarTexto(mascota.size) || '—' },
+    { label: 'Energía', valor: capitalizarTexto(mascota.energyLevel) || '—' },
+    { label: 'Con niños', valor: mascota.goodWithKids ? 'Apto' : 'No apto' },
+    { label: 'Edad', valor: mascota.age?.trim() || '—' },
+  ];
+
+  const fichaMedica = [
+    { label: 'Vacunado', ok: Boolean(mascota.medicalRecord?.vaccinated) },
+    { label: 'Castrado', ok: Boolean(mascota.medicalRecord?.neutered) },
+    { label: 'Desparasitado', ok: Boolean(mascota.medicalRecord?.dewormed) },
+  ];
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-6 text-white sm:px-6 lg:px-8">
-      <h1 className="mb-6 text-center text-3xl font-bold text-amber-500 sm:text-4xl">
-        {capitalizarPalabras(mascota.name).toUpperCase()}
-      </h1>
+    <section className="mx-auto max-w-5xl px-4 py-6 text-white sm:px-6 lg:py-10">
+      <Link
+        to="/adoptar"
+        className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-400 hover:text-amber-400 transition"
+      >
+        ← Volver al catálogo
+      </Link>
 
-      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 xl:grid-cols-4">
-        {/* Pasarela de imágenes */}
-        <div className="min-w-0 rounded-3xl border border-zinc-800 bg-zinc-900 p-5 shadow-2xl">
-          <div className="relative overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950">
-            <img
-              src={fotoActual.url}
-              alt={`${capitalizarPalabras(mascota.name)} - foto ${indiceFoto + 1}`}
-              className="h-72 w-full object-cover"
-            />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+        {/* Columna izquierda: Foto + Ficha médica */}
+        <div className="space-y-5 lg:col-span-5">
+          <div className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900 p-3 shadow-xl">
+            <div className="relative overflow-hidden rounded-2xl bg-zinc-950">
+              <img
+                src={fotoActual.url}
+                alt={`${mascota.name} - foto ${indiceFoto + 1}`}
+                className="aspect-4/3 w-full object-cover"
+              />
+
+              {fotos.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={irAnterior}
+                    aria-label="Foto anterior"
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 rounded-full bg-zinc-950/80 px-3 py-1.5 text-sm font-bold text-white hover:bg-amber-500 hover:text-zinc-950 transition cursor-pointer"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    onClick={irSiguiente}
+                    aria-label="Foto siguiente"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full bg-zinc-950/80 px-3 py-1.5 text-sm font-bold text-white hover:bg-amber-500 hover:text-zinc-950 transition cursor-pointer"
+                  >
+                    ›
+                  </button>
+                  <span className="absolute bottom-2.5 right-2.5 rounded-full bg-zinc-950/80 px-2.5 py-0.5 text-xs font-semibold text-zinc-200">
+                    {indiceFoto + 1} / {fotos.length}
+                  </span>
+                </>
+              )}
+            </div>
 
             {fotos.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={irAnterior}
-                  aria-label="Foto anterior"
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 rounded-full bg-zinc-950/80 px-3 py-1.5 text-sm font-bold text-white hover:bg-amber-500 hover:text-zinc-950 transition cursor-pointer"
-                >
-                  ‹
-                </button>
-                <button
-                  type="button"
-                  onClick={irSiguiente}
-                  aria-label="Foto siguiente"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full bg-zinc-950/80 px-3 py-1.5 text-sm font-bold text-white hover:bg-amber-500 hover:text-zinc-950 transition cursor-pointer"
-                >
-                  ›
-                </button>
-                <span className="absolute bottom-2.5 right-2.5 rounded-full bg-zinc-950/80 px-2.5 py-0.5 text-xs font-semibold text-zinc-200">
-                  {indiceFoto + 1} / {fotos.length}
-                </span>
-              </>
+              <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                {fotos.map((img, index) => (
+                  <button
+                    key={img.publicId ?? `${img.url}-${index}`}
+                    type="button"
+                    onClick={() => setIndiceFoto(index)}
+                    className={`h-14 w-14 shrink-0 overflow-hidden rounded-xl border transition cursor-pointer ${
+                      index === indiceFoto
+                        ? 'border-amber-500 ring-2 ring-amber-500/40'
+                        : 'border-zinc-800 opacity-65 hover:opacity-100'
+                    }`}
+                  >
+                    <img
+                      src={img.url}
+                      alt={`Miniatura ${index + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
             )}
           </div>
 
-          {fotos.length > 1 && (
-            <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-              {fotos.map((img, index) => (
-                <button
-                  key={img.publicId ?? `${img.url}-${index}`}
-                  type="button"
-                  onClick={() => setIndiceFoto(index)}
-                  className={`h-14 w-14 shrink-0 overflow-hidden rounded-xl border transition cursor-pointer ${
-                    index === indiceFoto
-                      ? 'border-amber-500 ring-2 ring-amber-500/40'
-                      : 'border-zinc-800 opacity-65 hover:opacity-100'
+          <div className="rounded-3xl border border-zinc-800 bg-zinc-900 p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-white">Ficha médica</h2>
+              <span className="text-xs text-zinc-400">
+                Refugio: <strong className="text-amber-400">{nombreRefugio}</strong>
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {fichaMedica.map((item) => (
+                <span
+                  key={item.label}
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                    item.ok
+                      ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
+                      : 'border-zinc-700 bg-zinc-950 text-zinc-400'
                   }`}
                 >
-                  <img
-                    src={img.url}
-                    alt={`Miniatura ${index + 1}`}
-                    className="h-full w-full object-cover"
-                  />
-                </button>
+                  {item.label}: {item.ok ? 'Sí' : 'No'}
+                </span>
               ))}
             </div>
-          )}
+
+            {mascota.medicalRecord?.notes && (
+              <p className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-3 text-xs leading-relaxed text-zinc-300">
+                <span className="font-semibold text-zinc-200">Observaciones: </span>
+                {mascota.medicalRecord.notes}
+              </p>
+            )}
+          </div>
         </div>
 
-        {/* Información general */}
-        <div className="flex min-w-0 flex-col gap-4 rounded-3xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
-          <h2 className="text-2xl font-bold text-amber-500">
-            Información de la mascota
-          </h2>
-          <p className="text-base font-semibold">
-            Especie:{' '}
-            <span className="text-amber-400">
-              {capitalizarTexto(mascota.species) || 'No especificada'}
-            </span>
-          </p>
-          <p className="text-base font-semibold">
-            Sexo:{' '}
-            <span className="text-amber-400">
-              {capitalizarTexto(mascota.sex) || 'No especificado'}
-            </span>
-          </p>
-          <p className="text-base font-semibold">
-            Edad:{' '}
-            <span className="text-amber-400">
-              {capitalizarPalabras(mascota.age) || 'No especificada'}
-            </span>
-          </p>
-          <p className="text-base font-semibold">
-            Tamaño:{' '}
-            <span className="text-amber-400">
-              {capitalizarTexto(mascota.size) || 'No especificado'}
-            </span>
-          </p>
-          <p className="text-base font-semibold">
-            Nivel de energía:{' '}
-            <span className="text-amber-400">
-              {capitalizarTexto(mascota.energyLevel) || 'No especificado'}
-            </span>
-          </p>
-          <p className="text-base font-semibold">
-            ¿Se lleva bien con niños?:{' '}
-            <span className="text-amber-400">
-              {mascota.goodWithKids ? 'Sí' : 'No'}
-            </span>
-          </p>
-          <p className="text-base font-semibold">
-            Estado:{' '}
-            <span className="text-amber-400">
-              {formatearEstado(mascota.status) || 'No especificado'}
-            </span>
-          </p>
-        </div>
+        {/* Columna derecha: Datos principales, historia y botón de acción */}
+        <div className="rounded-3xl border border-zinc-800 bg-zinc-900 p-6 shadow-xl space-y-6 lg:col-span-7">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-800 pb-5">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-amber-400">
+                {capitalizarTexto(mascota.species)} · {capitalizarTexto(mascota.sex)}
+              </p>
+              <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                {mascota.name}
+              </h1>
+            </div>
 
-        {/* Descripción */}
-        <div className="flex min-w-0 flex-col gap-4 rounded-3xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
-          <h2 className="text-2xl font-bold text-amber-500">Sobre mí</h2>
-          <p className="text-sm leading-relaxed text-zinc-200 wrap-break-word">
-            {mascota.description || 'Sin descripción'}
-          </p>
-          <p className="text-sm leading-relaxed text-zinc-300 wrap-break-word">
-            {mascota.story || 'Sin historia disponible'}
-          </p>
-        </div>
+            <span
+              className={`rounded-full border px-3.5 py-1 text-xs font-bold ${
+                estaDisponible
+                  ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
+                  : 'border-amber-500/30 bg-amber-500/15 text-amber-300'
+              }`}
+            >
+              {formatearEstado(mascota.status)}
+            </span>
+          </div>
 
-        {/* Refugio y ficha médica */}
-        <div className="flex min-w-0 flex-col gap-4 rounded-3xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
-          <h2 className="text-2xl font-bold text-amber-500">Refugio</h2>
-          <p className="text-sm text-zinc-300 wrap-break-word">{refugioTexto}</p>
-          <hr className="border-zinc-800" />
-          <h2 className="text-2xl font-bold text-amber-500">Ficha médica</h2>
-          <p className="text-base font-semibold">
-            Vacunado:{' '}
-            <span className="text-amber-400">
-              {mascota.medicalRecord?.vaccinated ? 'Sí' : 'No'}
-            </span>
-          </p>
-          <p className="text-base font-semibold">
-            Castrado:{' '}
-            <span className="text-amber-400">
-              {mascota.medicalRecord?.neutered ? 'Sí' : 'No'}
-            </span>
-          </p>
-          <p className="text-base font-semibold">
-            Desparasitado:{' '}
-            <span className="text-amber-400">
-              {mascota.medicalRecord?.dewormed ? 'Sí' : 'No'}
-            </span>
-          </p>
-          <p className="text-base font-semibold">
-            Observaciones:{' '}
-            <span className="text-amber-400 wrap-break-word">
-              {mascota.medicalRecord?.notes || 'Sin observaciones'}
-            </span>
-          </p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {datosClave.map((dato) => (
+              <div
+                key={dato.label}
+                className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-3"
+              >
+                <p className="text-[11px] font-medium uppercase tracking-wide text-zinc-400">
+                  {dato.label}
+                </p>
+                <p className="mt-1 text-sm font-bold text-white capitalize">
+                  {dato.valor}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-3">
+            <h2 className="text-lg font-bold text-amber-400">Sobre {mascota.name}</h2>
+            {mascota.description && (
+              <p className="text-sm font-medium leading-relaxed text-zinc-200">
+                {mascota.description}
+              </p>
+            )}
+            <p className="text-sm leading-relaxed text-zinc-400 whitespace-pre-line">
+              {mascota.story || 'Sin historia disponible.'}
+            </p>
+          </div>
+
+          <div className="border-t border-zinc-800 pt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-zinc-400">
+              {estaDisponible
+                ? '¿Te gustaría darle un hogar o ser hogar de tránsito?'
+                : 'Esta mascota ya no está recibiendo nuevas solicitudes.'}
+            </p>
+            <button
+              type="button"
+              disabled={!estaDisponible}
+              onClick={() => setModalAbierto(true)}
+              className="w-full sm:w-auto rounded-xl bg-amber-500 px-7 py-3 text-sm font-bold text-zinc-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+            >
+              {estaDisponible ? 'Postularme para adoptar' : 'No disponible'}
+            </button>
+          </div>
         </div>
       </div>
 
-      <div className="mt-8 flex justify-center sm:justify-start">
-        <button
-          type="button"
-          className="w-full rounded-xl bg-amber-500 px-6 py-3.5 font-semibold text-zinc-950 shadow-lg shadow-amber-500/20 transition-colors hover:bg-amber-400 sm:w-3/4 cursor-pointer"
-          onClick={() => setModalAbierto(true)}
-        >
-          Solicitar adopción
-        </button>
-
-        {(mascota._id || mascota.id) && (
-          <ModalSolicitud
-            abierto={modalAbierto}
-            onCerrar={() => setModalAbierto(false)}
-            mascotaId={mascota._id ?? mascota.id!}
-            nombreMascota={mascota.name}
-          />
-        )}
-      </div>
+      {(mascota._id || mascota.id) && (
+        <ModalSolicitud
+          abierto={modalAbierto}
+          onCerrar={() => setModalAbierto(false)}
+          mascotaId={mascota._id ?? mascota.id!}
+          nombreMascota={mascota.name}
+        />
+      )}
     </section>
   );
 }
