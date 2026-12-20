@@ -57,6 +57,30 @@ interface FormMascotaState {
   shelter: string;
 }
 
+interface UsuarioSolicitante {
+  _id?: string;
+  name?: string;
+  phone?: string;
+  email?: string;
+}
+
+type SolicitudExtendida = Solicitud & {
+  usuarioId?: UsuarioSolicitante | string | null;
+  motivo?: string;
+  mensaje?: string;
+  comentario?: string;
+  razon?: string;
+  motivoAdopcion?: string;
+  observacionAdmin?: string;
+  vivienda?: string;
+  espacio?: string;
+  patioObalcon?: boolean;
+  tieneMascotas?: boolean;
+  experiencia?: string;
+  disponibilidad?: string;
+  createdAt?: string;
+};
+
 const FORM_VACIO: FormMascotaState = {
   name: '',
   species: 'perro' as EspecieMascota,
@@ -76,54 +100,67 @@ const FORM_VACIO: FormMascotaState = {
   shelter: '',
 };
 
+const obtenerMotivoSolicitud = (s: SolicitudExtendida) =>
+  (
+    s.motivo ||
+    s.motivoAdopcion ||
+    s.mensaje ||
+    s.comentario ||
+    s.razon ||
+    s.observacionAdmin ||
+    ''
+  ).trim();
+
+const obtenerDatosSolicitante = (usuarioId: SolicitudExtendida['usuarioId']) => {
+  if (usuarioId && typeof usuarioId === 'object') {
+    return {
+      nombre: usuarioId.name?.trim() || '',
+      telefono: usuarioId.phone?.trim() || '',
+      email: usuarioId.email?.trim() || '',
+    };
+  }
+  return { nombre: '', telefono: '', email: '' };
+};
+
 export default function Administracion() {
   const { token, usuario } = useAuth();
-
   const [pestanaActiva, setPestanaActiva] = useState<'mascotas' | 'solicitudes'>('mascotas');
-
   const [mascotas, setMascotas] = useState<Mascota[]>([]);
   const [solicitudes, setSolicitudes] = useState<Solicitud[]>([]);
   const [cargando, setCargando] = useState(false);
   const [guardando, setGuardando] = useState(false);
-
   const [generandoHistoria, setGenerandoHistoria] = useState(false);
   const [mensajeIA, setMensajeIA] = useState<string | null>(null);
-
   const [archivosImagen, setArchivosImagen] = useState<File[]>([]);
   const [subiendoImagen, setSubiendoImagen] = useState(false);
   const [mensajeImagen, setMensajeImagen] = useState<string | null>(null);
-
   const [busqueda, setBusqueda] = useState('');
   const [filtroStatus, setFiltroStatus] = useState<'todos' | EstadoMascota>('todos');
   const [filtroSolicitud, setFiltroSolicitud] = useState<'todas' | EstadoSolicitud>('todas');
-
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [form, setForm] = useState<FormMascotaState>(FORM_VACIO);
-
   const [mascotaAEliminar, setMascotaAEliminar] = useState<Mascota | null>(null);
   const [eliminandoMascota, setEliminandoMascota] = useState(false);
+  const [solicitudSeleccionada, setSolicitudSeleccionada] =
+    useState<SolicitudExtendida | null>(null);
 
   const getMascotaId = (m: Mascota) => m._id ?? m.id ?? '';
   const getSolicitudId = (s: Solicitud) => s._id ?? s.id ?? '';
 
   useEffect(() => {
     let cancelado = false;
-
     async function cargarDatos() {
       setCargando(true);
       const authHeaders: HeadersInit = token
         ? { Authorization: `Bearer ${token}` }
         : {};
-
       try {
         const [resMascotas, resSolicitudes] = await Promise.all([
           fetch(`${API_URL}/mascotas`),
           fetch(`${API_URL}/solicitudes/refugio`, { headers: authHeaders }),
         ]);
-
         if (cancelado) return;
-
         if (resMascotas.ok) {
           const dataMascotas = await resMascotas.json();
           const listaMascotas = Array.isArray(dataMascotas)
@@ -131,7 +168,6 @@ export default function Administracion() {
             : dataMascotas.mascotas ?? dataMascotas.data ?? [];
           setMascotas(listaMascotas);
         }
-
         if (resSolicitudes.ok) {
           const dataSolicitudes = await resSolicitudes.json();
           const listaSolicitudes = Array.isArray(dataSolicitudes)
@@ -145,7 +181,6 @@ export default function Administracion() {
         if (!cancelado) setCargando(false);
       }
     }
-
     cargarDatos();
     return () => {
       cancelado = true;
@@ -215,21 +250,17 @@ export default function Administracion() {
       setMensajeImagen('Seleccioná al menos una imagen antes de subir.');
       return;
     }
-
     if (!token) {
       setMensajeImagen('Iniciá sesión como administrador para subir imágenes.');
       return;
     }
-
     setSubiendoImagen(true);
     setMensajeImagen(null);
-
     try {
       const formData = new FormData();
       archivosImagen.forEach((archivo) => {
         formData.append('imagenes', archivo);
       });
-
       const res = await fetch(SUBIR_IMG_BASE_URL, {
         method: 'POST',
         headers: {
@@ -237,14 +268,11 @@ export default function Administracion() {
         },
         body: formData,
       });
-
       const data = await res.json().catch(() => ({}));
-
       if (!res.ok || data.ok === false) {
         setMensajeImagen(data.message || 'Error al subir las imágenes al servidor.');
         return;
       }
-
       const imagenesSubidas: ImagenMascota[] = Array.isArray(data.images)
         ? data.images
             .filter((img: { url?: unknown }) => typeof img?.url === 'string' && img.url.trim())
@@ -264,21 +292,15 @@ export default function Administracion() {
               },
             ]
           : [];
-
       if (imagenesSubidas.length === 0) {
         setMensajeImagen('El servidor no devolvió URLs de imágenes válidas.');
         return;
       }
-
-      let imagenesActualizadas: ImagenMascota[] = [];
-      setForm((prev) => {
-        imagenesActualizadas = [...prev.images, ...imagenesSubidas];
-        return {
-          ...prev,
-          images: imagenesActualizadas,
-        };
-      });
-
+      const imagenesActualizadas = [...form.images, ...imagenesSubidas];
+      setForm((prev) => ({
+        ...prev,
+        images: imagenesActualizadas,
+      }));
       if (editandoId) {
         setMascotas((prev) =>
           prev.map((m) =>
@@ -286,7 +308,6 @@ export default function Administracion() {
           )
         );
       }
-
       setArchivosImagen([]);
       setMensajeImagen(
         imagenesSubidas.length === 1
@@ -312,15 +333,12 @@ export default function Administracion() {
       setMensajeIA('Completá nombre y especie para generar la historia.');
       return;
     }
-
     if (!token) {
       setMensajeIA('Iniciá sesión como administrador para usar el asistente de IA.');
       return;
     }
-
     setGenerandoHistoria(true);
     setMensajeIA(null);
-
     const rasgosMascota = {
       name: capitalizarPrimera(form.name.trim()),
       species: String(form.species).toLowerCase(),
@@ -338,7 +356,6 @@ export default function Administracion() {
           : undefined,
       },
     };
-
     try {
       const res = await fetch(`${API_URL}/ia/historia-mascota`, {
         method: 'POST',
@@ -348,14 +365,11 @@ export default function Administracion() {
         },
         body: JSON.stringify(rasgosMascota),
       });
-
       const data = await res.json().catch(() => ({}));
-
       if (!res.ok || data.ok === false) {
         setMensajeIA(data.message || 'No se pudo generar la historia con IA.');
         return;
       }
-
       setForm((prev) => ({
         ...prev,
         description:
@@ -377,7 +391,6 @@ export default function Administracion() {
 
   const handleGuardar = async (e: FormEvent) => {
     e.preventDefault();
-
     if (
       !form.name.trim() ||
       !form.age.trim() ||
@@ -388,18 +401,15 @@ export default function Administracion() {
       alert('Completá todos los campos obligatorios (incluida al menos una imagen).');
       return;
     }
-
     if (!token) {
       alert('Necesitás iniciar sesión como administrador para guardar.');
       return;
     }
-
     const imagenesPayload = form.images.map((img) =>
       img.publicId
         ? { url: img.url.trim(), publicId: img.publicId }
         : { url: img.url.trim() }
     );
-
     const nombreCorregido = capitalizarPrimera(form.name.trim());
     const edadCorregida = capitalizarPalabras(form.age.trim());
     const descripcionCorregida = form.description.trim();
@@ -407,13 +417,11 @@ export default function Administracion() {
     const notasMedicasCorregidas = form.medicalNotes.trim()
       ? capitalizarOraciones(form.medicalNotes.trim())
       : undefined;
-
     const especieNormalizada = String(form.species).toLowerCase();
     const sexoNormalizado = String(form.sex).toLowerCase();
     const tamanoNormalizado = String(form.size).toLowerCase();
     const energiaNormalizada = String(form.energyLevel).toLowerCase();
     const estadoNormalizado = String(form.status).toLowerCase();
-
     const payload: Record<string, unknown> = {
       name: nombreCorregido,
       species: especieNormalizada,
@@ -433,33 +441,26 @@ export default function Administracion() {
         notes: notasMedicasCorregidas,
       },
     };
-
     const shelterValue = form.shelter.trim() || usuario?._id;
     if (shelterValue) {
       payload.shelter = shelterValue;
     }
-
     const headers: HeadersInit = {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     };
-
     setGuardando(true);
-
     try {
       const endpoint = editandoId
         ? `${API_URL}/mascotas/${editandoId}`
         : `${API_URL}/mascotas`;
       const method = editandoId ? 'PUT' : 'POST';
-
       const res = await fetch(endpoint, {
         method,
         headers,
         body: JSON.stringify(payload),
       });
-
       const data = await res.json().catch(() => ({}));
-
       if (!res.ok) {
         const detalleError =
           Array.isArray(data.errores) && data.errores.length > 0
@@ -477,7 +478,6 @@ export default function Administracion() {
         alert(detalleError ? `${mensajeBase}:\n${detalleError}` : mensajeBase);
         return;
       }
-
       const rawMascota = data.mascota ?? data.mascotaActualizada ?? data;
       const mascotaGuardada: Mascota = {
         ...rawMascota,
@@ -522,7 +522,6 @@ export default function Administracion() {
             ? rawMascota.images
             : imagenesPayload,
       };
-
       if (editandoId) {
         setMascotas((prev) =>
           prev.map((m) => (getMascotaId(m) === editandoId ? mascotaGuardada : m))
@@ -530,7 +529,6 @@ export default function Administracion() {
       } else {
         setMascotas((prev) => [mascotaGuardada, ...prev]);
       }
-
       setMostrarFormulario(false);
       setEditandoId(null);
       setForm(FORM_VACIO);
@@ -554,10 +552,8 @@ export default function Administracion() {
 
   const confirmarEliminar = async () => {
     if (!mascotaAEliminar || !token) return;
-
     const id = getMascotaId(mascotaAEliminar);
     setEliminandoMascota(true);
-
     try {
       const res = await fetch(`${API_URL}/mascotas/${id}`, {
         method: 'DELETE',
@@ -576,7 +572,6 @@ export default function Administracion() {
 
   const cambiarEstadoSolicitud = async (id: string, estado: EstadoSolicitud) => {
     if (!token) return;
-
     try {
       const res = await fetch(`${API_URL}/solicitudes/${id}/revision`, {
         method: 'PATCH',
@@ -586,47 +581,63 @@ export default function Administracion() {
         },
         body: JSON.stringify({ estado }),
       });
-
       if (!res.ok) return;
-
       const solicitudActual = solicitudes.find((s) => getSolicitudId(s) === id);
-
       setSolicitudes((prev) =>
         prev.map((s) => (getSolicitudId(s) === id ? { ...s, estado } : s))
       );
-
+      if (
+        solicitudSeleccionada &&
+        getSolicitudId(solicitudSeleccionada) === id
+      ) {
+        setSolicitudSeleccionada((prev) => (prev ? { ...prev, estado } : null));
+      }
       if (
         estado === 'aprobada' &&
         solicitudActual?.tipoSolicitud === 'adopcion' &&
         solicitudActual.mascotaId
       ) {
-        const mascotaId = solicitudActual.mascotaId;
-
-        const resMascota = await fetch(`${API_URL}/mascotas/${mascotaId}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ status: 'adoptada' }),
-        });
-
-        if (resMascota.ok) {
-  setMascotas((prev) =>
-    prev.map((m) =>
-      getMascotaId(m) === mascotaId ? { ...m, status: 'Adoptada' } : m
-    )
-  );
-}
+        const mascotaId =
+          typeof solicitudActual.mascotaId === 'string'
+            ? solicitudActual.mascotaId
+            : (solicitudActual.mascotaId as { _id?: string })._id ?? '';
+        if (mascotaId) {
+          const resMascota = await fetch(`${API_URL}/mascotas/${mascotaId}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ status: 'adoptada' }),
+          });
+          if (resMascota.ok) {
+            setMascotas((prev) =>
+              prev.map((m) =>
+                getMascotaId(m) === mascotaId ? { ...m, status: 'Adoptada' } : m
+              )
+            );
+          }
+        }
       }
     } catch {
       // Error de red
     }
   };
 
-  const obtenerNombreMascota = (mascotaId: string) => {
-    const encontrada = mascotas.find((m) => getMascotaId(m) === mascotaId);
-    return encontrada ? `${encontrada.name} (${encontrada.species})` : `ID: ${mascotaId}`;
+  const obtenerNombreMascota = (mascotaId: unknown) => {
+    if (mascotaId && typeof mascotaId === 'object') {
+      const mObj = mascotaId as { _id?: string; name?: string; species?: string };
+      if (mObj.name) {
+        return mObj.species
+          ? `${capitalizarPalabras(mObj.name)} (${capitalizarPalabras(mObj.species)})`
+          : capitalizarPalabras(mObj.name);
+      }
+    }
+    const idStr = String(mascotaId ?? '');
+    const encontrada = mascotas.find((m) => getMascotaId(m) === idStr);
+    return encontrada
+      ? `${capitalizarPalabras(encontrada.name)} (${capitalizarPalabras(encontrada.species)})`
+      : `ID: ${idStr}`;
   };
 
   const badgeStatus = (status: EstadoMascota) => {
@@ -673,11 +684,9 @@ export default function Administracion() {
             </button>
           )}
         </div>
-
         {cargando && (
           <p className="text-sm text-zinc-400">Sincronizando datos con el backend...</p>
         )}
-
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 shadow-xl">
             <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
@@ -702,7 +711,6 @@ export default function Administracion() {
             </p>
           </div>
         </div>
-
         <div className="flex gap-2 border-b border-zinc-800">
           <button
             type="button"
@@ -747,7 +755,6 @@ export default function Administracion() {
                     Cerrar ✕
                   </button>
                 </div>
-
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-zinc-300 mb-1">
@@ -764,7 +771,6 @@ export default function Administracion() {
                       className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
                     />
                   </div>
-
                   <div>
                     <label className="block text-sm font-medium text-zinc-300 mb-1">
                       Especie *
@@ -782,7 +788,6 @@ export default function Administracion() {
                       <option value="otro">Otro</option>
                     </select>
                   </div>
-
                   <div>
                     <label className="block text-sm font-medium text-zinc-300 mb-1">
                       Sexo *
@@ -797,7 +802,6 @@ export default function Administracion() {
                       <option value="hembra">Hembra</option>
                     </select>
                   </div>
-
                   <div>
                     <label className="block text-sm font-medium text-zinc-300 mb-1">
                       Edad *
@@ -813,7 +817,6 @@ export default function Administracion() {
                       className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
                     />
                   </div>
-
                   <div>
                     <label className="block text-sm font-medium text-zinc-300 mb-1">
                       Tamaño *
@@ -829,7 +832,6 @@ export default function Administracion() {
                       <option value="grande">Grande</option>
                     </select>
                   </div>
-
                   <div>
                     <label className="block text-sm font-medium text-zinc-300 mb-1">
                       Energía *
@@ -847,7 +849,6 @@ export default function Administracion() {
                       <option value="alta">Alta</option>
                     </select>
                   </div>
-
                   <div>
                     <label className="block text-sm font-medium text-zinc-300 mb-1">
                       Estado *
@@ -865,7 +866,6 @@ export default function Administracion() {
                       <option value="adoptada">Adoptada</option>
                     </select>
                   </div>
-
                   <div className="sm:col-span-2 lg:col-span-1">
                     <label className="block text-sm font-medium text-zinc-300 mb-1">
                       Imágenes *
@@ -886,14 +886,13 @@ export default function Administracion() {
                       >
                         {subiendoImagen
                           ? 'Subiendo...'
-                          : `☁️ Adjuntar a Cloudinary${
+                          : `Adjuntar a Cloudinary${
                               archivosImagen.length > 0 ? ` (${archivosImagen.length})` : ''
                             }`}
                       </button>
                     </div>
                   </div>
                 </div>
-
                 {(form.images.length > 0 || archivosImagen.length > 0 || mensajeImagen) && (
                   <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-3 space-y-3">
                     {form.images.length > 0 && (
@@ -917,7 +916,6 @@ export default function Administracion() {
                         ))}
                       </div>
                     )}
-
                     <div className="text-xs space-y-1">
                       <p className="font-medium text-zinc-200">
                         {archivosImagen.length > 0
@@ -936,7 +934,6 @@ export default function Administracion() {
                     </div>
                   </div>
                 )}
-
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <span className="text-xs text-zinc-400">
                     Generá descripción e historia con el backend a partir de los rasgos cargados.
@@ -947,14 +944,12 @@ export default function Administracion() {
                     onClick={handleGenerarHistoriaIA}
                     className="px-4 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-50 text-amber-400 font-semibold text-xs border border-amber-500/30 transition-colors cursor-pointer"
                   >
-                    {generandoHistoria ? 'Generando...' : '✨ Generar historia con IA'}
+                    {generandoHistoria ? 'Generando...' : 'Generar historia con IA'}
                   </button>
                 </div>
-
                 {mensajeIA && (
                   <p className="text-xs font-medium text-amber-400">{mensajeIA}</p>
                 )}
-
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-zinc-300 mb-1">
@@ -969,7 +964,6 @@ export default function Administracion() {
                       className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
                     />
                   </div>
-
                   <div>
                     <label className="block text-sm font-medium text-zinc-300 mb-1">
                       Historia *
@@ -984,7 +978,6 @@ export default function Administracion() {
                     />
                   </div>
                 </div>
-
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-zinc-300 mb-1">
@@ -998,7 +991,6 @@ export default function Administracion() {
                       className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
                     />
                   </div>
-
                   <div>
                     <label className="block text-sm font-medium text-zinc-300 mb-1">
                       Refugio (ID)
@@ -1012,7 +1004,6 @@ export default function Administracion() {
                     />
                   </div>
                 </div>
-
                 <div className="flex flex-wrap gap-6 pt-1 text-sm text-zinc-300">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -1051,7 +1042,6 @@ export default function Administracion() {
                     Desparasitado
                   </label>
                 </div>
-
                 <div className="flex justify-end gap-3 pt-2">
                   <button
                     type="button"
@@ -1070,7 +1060,6 @@ export default function Administracion() {
                 </div>
               </form>
             )}
-
             <div className="flex flex-col sm:flex-row gap-3">
               <input
                 type="text"
@@ -1090,7 +1079,6 @@ export default function Administracion() {
                 <option value="adoptada">Adoptada</option>
               </select>
             </div>
-
             <div className="overflow-x-auto bg-zinc-900 border border-zinc-800 rounded-2xl shadow-xl">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-zinc-800 text-xs uppercase text-zinc-400 bg-zinc-950/60">
@@ -1170,7 +1158,6 @@ export default function Administracion() {
                 <option value="rechazada">Rechazadas</option>
               </select>
             </div>
-
             <div className="overflow-x-auto bg-zinc-900 border border-zinc-800 rounded-2xl shadow-xl">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-zinc-800 text-xs uppercase text-zinc-400 bg-zinc-950/60">
@@ -1182,7 +1169,8 @@ export default function Administracion() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-800">
-                  {solicitudesFiltradas.map((s) => {
+                  {solicitudesFiltradas.map((rawSolicitud) => {
+                    const s = rawSolicitud as SolicitudExtendida;
                     const id = getSolicitudId(s);
                     return (
                       <tr key={id} className="hover:bg-zinc-800/40">
@@ -1201,21 +1189,30 @@ export default function Administracion() {
                             {s.estado}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right space-x-2">
-                          <button
-                            type="button"
-                            onClick={() => cambiarEstadoSolicitud(id, 'aprobada')}
-                            className="px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/25 cursor-pointer"
-                          >
-                            Aprobar
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => cambiarEstadoSolicitud(id, 'rechazada')}
-                            className="px-3 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-xs font-semibold text-rose-400 hover:bg-rose-500/25 cursor-pointer"
-                          >
-                            Rechazar
-                          </button>
+                        <td className="px-4 py-3 text-right">
+                          <div className="inline-flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setSolicitudSeleccionada(s)}
+                              className="px-3 py-1 rounded-lg border border-zinc-700 bg-zinc-800 text-xs font-semibold text-zinc-200 hover:border-amber-500 hover:text-amber-400 cursor-pointer"
+                            >
+                              Ver
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => cambiarEstadoSolicitud(id, 'aprobada')}
+                              className="px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/25 cursor-pointer"
+                            >
+                              Aprobar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => cambiarEstadoSolicitud(id, 'rechazada')}
+                              className="px-3 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-xs font-semibold text-rose-400 hover:bg-rose-500/25 cursor-pointer"
+                            >
+                              Rechazar
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -1233,6 +1230,119 @@ export default function Administracion() {
           </div>
         )}
       </div>
+
+      {solicitudSeleccionada && (() => {
+        const s = solicitudSeleccionada;
+        const motivo = obtenerMotivoSolicitud(s);
+        const solicitante = obtenerDatosSolicitante(s.usuarioId);
+        const tieneSolicitante = Boolean(
+          solicitante.nombre || solicitante.telefono || solicitante.email
+        );
+        const tieneContexto =
+          Boolean(s.vivienda || s.espacio) ||
+          typeof s.patioObalcon === 'boolean' ||
+          typeof s.tieneMascotas === 'boolean' ||
+          Boolean(s.disponibilidad) ||
+          Boolean(s.experiencia);
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4 backdrop-blur-xs"
+            onClick={() => setSolicitudSeleccionada(null)}
+          >
+            <div
+              className="w-full max-w-lg rounded-3xl border border-zinc-800 bg-zinc-900 p-6 text-white shadow-2xl space-y-5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3 border-b border-zinc-800 pb-4">
+                <div>
+                  <h3 className="text-lg font-bold text-amber-500">
+                    Solicitud de {capitalizarPalabras(s.tipoSolicitud || 'adopción')}
+                  </h3>
+                  <p className="text-xs text-zinc-400">
+                    Mascota:{' '}
+                    <span className="font-semibold text-zinc-200">
+                      {s.mascotaId ? obtenerNombreMascota(s.mascotaId) : 'No especificada'}
+                    </span>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSolicitudSeleccionada(null)}
+                  aria-label="Cerrar modal"
+                  className="rounded-full p-2 text-sm text-zinc-400 hover:bg-zinc-800 hover:text-white cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+              {tieneSolicitante && (
+                <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-1.5 text-sm">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                    Solicitante
+                  </p>
+                  {solicitante.nombre && (
+                    <p className="text-xs text-zinc-200">Nombre: {solicitante.nombre}</p>
+                  )}
+                  {solicitante.telefono && (
+                    <p className="text-xs text-zinc-200">Teléfono: {solicitante.telefono}</p>
+                  )}
+                  {solicitante.email && (
+                    <p className="text-xs text-zinc-200">Email: {solicitante.email}</p>
+                  )}
+                </div>
+              )}
+              {tieneContexto && (
+                <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-1.5 text-sm">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                    Datos completados
+                  </p>
+                  {(s.vivienda || s.espacio) && (
+                    <p className="text-xs text-zinc-200">
+                      Vivienda: {s.vivienda || s.espacio}
+                    </p>
+                  )}
+                  {typeof s.patioObalcon === 'boolean' && (
+                    <p className="text-xs text-zinc-200">
+                      Patio o balcón: {s.patioObalcon ? 'Sí' : 'No'}
+                    </p>
+                  )}
+                  {typeof s.tieneMascotas === 'boolean' && (
+                    <p className="text-xs text-zinc-200">
+                      Otras mascotas: {s.tieneMascotas ? 'Sí' : 'No'}
+                    </p>
+                  )}
+                  {s.disponibilidad && (
+                    <p className="text-xs text-zinc-200">
+                      Disponibilidad: {s.disponibilidad}
+                    </p>
+                  )}
+                  {s.experiencia && (
+                    <p className="text-xs text-zinc-200">
+                      Experiencia: {s.experiencia}
+                    </p>
+                  )}
+                </div>
+              )}
+              <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-1.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Motivo de la solicitud
+                </p>
+                <p className="text-sm leading-relaxed text-zinc-200 whitespace-pre-line wrap-break-word">
+                  {motivo || 'Sin motivo cargado.'}
+                </p>
+              </div>
+              <div className="flex justify-end pt-1">
+                <button
+                  type="button"
+                  onClick={() => setSolicitudSeleccionada(null)}
+                  className="rounded-xl border border-zinc-700 bg-zinc-800 px-5 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-700 cursor-pointer"
+                >
+                  Cerrar
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {mascotaAEliminar && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
