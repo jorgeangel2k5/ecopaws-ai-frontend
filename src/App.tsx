@@ -1,11 +1,13 @@
 import { BrowserRouter } from 'react-router';
+import { AuthProvider } from './context/AuthContext';
 import RutasApp from './routes/RutasApp';
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <RutasApp />
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <RutasApp />
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
-
