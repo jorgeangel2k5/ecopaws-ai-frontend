@@ -57,15 +57,16 @@ interface FormMascotaState {
   shelter: string;
 }
 
-interface UsuarioSolicitante {
+type SolicitanteInfo = {
   _id?: string;
   name?: string;
   phone?: string;
   email?: string;
-}
+};
 
-type SolicitudExtendida = Solicitud & {
-  usuarioId?: UsuarioSolicitante | string | null;
+
+type SolicitudExtendida = Omit<Solicitud, 'usuarioId'> & {
+  usuarioId?: SolicitanteInfo | string | null;
   motivo?: string;
   mensaje?: string;
   comentario?: string;
@@ -111,12 +112,13 @@ const obtenerMotivoSolicitud = (s: SolicitudExtendida) =>
     ''
   ).trim();
 
-const obtenerDatosSolicitante = (usuarioId: SolicitudExtendida['usuarioId']) => {
+const obtenerDatosSolicitante = (usuarioId: unknown) => {
   if (usuarioId && typeof usuarioId === 'object') {
+    const u = usuarioId as Record<string, unknown>;
     return {
-      nombre: usuarioId.name?.trim() || '',
-      telefono: usuarioId.phone?.trim() || '',
-      email: usuarioId.email?.trim() || '',
+      nombre: typeof u.name === 'string' ? u.name.trim() : '',
+      telefono: typeof u.phone === 'string' ? u.phone.trim() : '',
+      email: typeof u.email === 'string' ? u.email.trim() : '',
     };
   }
   return { nombre: '', telefono: '', email: '' };
@@ -146,7 +148,7 @@ export default function Administracion() {
     useState<SolicitudExtendida | null>(null);
 
   const getMascotaId = (m: Mascota) => m._id ?? m.id ?? '';
-  const getSolicitudId = (s: Solicitud) => s._id ?? s.id ?? '';
+  const getSolicitudId = (s: Solicitud | SolicitudExtendida) => s._id ?? s.id ?? '';
 
   useEffect(() => {
     let cancelado = false;
