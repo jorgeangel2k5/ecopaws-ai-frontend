@@ -74,6 +74,26 @@ export default function Registro() {
       nuevosErrores.email = "Ingresá un correo electrónico válido.";
     }
 
+    // Validación de la contraseña
+    const password = formulario.password;
+
+    if (password.length < 8) {
+      nuevosErrores.password =
+        "La contraseña debe tener al menos 8 caracteres.";
+    } else if (password.length > 64) {
+      nuevosErrores.password =
+        "La contraseña no puede superar los 64 caracteres.";
+    } else if (!/[A-Z]/.test(password)) {
+      nuevosErrores.password =
+        "La contraseña debe contener al menos una mayúscula.";
+    } else if (!/[a-z]/.test(password)) {
+      nuevosErrores.password =
+        "La contraseña debe contener al menos una minúscula.";
+    } else if (!/[0-9]/.test(password)) {
+      nuevosErrores.password =
+        "La contraseña debe contener al menos un número.";
+    }
+
     return nuevosErrores;
   };
 
@@ -406,6 +426,8 @@ export default function Registro() {
                 id="password"
                 name="password"
                 type={mostrarPassword ? "text" : "password"}
+                minLength={8}
+                maxLength={64}
                 autoComplete="new-password"
                 value={formulario.password}
                 onChange={manejarCambio}
