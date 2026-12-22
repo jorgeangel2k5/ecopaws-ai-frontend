@@ -94,6 +94,12 @@ export default function Registro() {
         "La contraseña debe contener al menos un número.";
     }
 
+    if (!formulario.confirmarPassword) {
+      nuevosErrores.confirmarPassword = "Debés confirmar tu contraseña.";
+    } else if (formulario.password !== formulario.confirmarPassword) {
+      nuevosErrores.confirmarPassword = "Las contraseñas no coinciden.";
+    }
+
     return nuevosErrores;
   };
 
@@ -126,25 +132,11 @@ export default function Registro() {
     setError("");
     setMensajeExito("");
 
-    if (
-      !formulario.name.trim() ||
-      !formulario.surname.trim() ||
-      !formulario.phone.trim() ||
-      !formulario.email.trim() ||
-      !formulario.password ||
-      !formulario.confirmarPassword
-    ) {
-      setError("Completá todos los campos.");
-      return;
-    }
+    const nuevosErrores = validarFormulario();
 
-    if (formulario.password.length < 8) {
-      setError("La contraseña debe tener al menos 8 caracteres.");
-      return;
-    }
+    setErrores(nuevosErrores);
 
-    if (formulario.password !== formulario.confirmarPassword) {
-      setError("Las contraseñas no coinciden.");
+    if (Object.keys(nuevosErrores).length > 0) {
       return;
     }
 
@@ -448,6 +440,7 @@ export default function Registro() {
                 id="confirmarPassword"
                 name="confirmarPassword"
                 type={mostrarPassword ? "text" : "password"}
+                maxLength={64}
                 autoComplete="new-password"
                 value={formulario.confirmarPassword}
                 onChange={manejarCambio}
