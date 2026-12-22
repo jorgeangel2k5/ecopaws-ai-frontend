@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ChangeEvent } from "react";
+import { useState, type SubmitEvent, type ChangeEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import logoEcoPaws from "../assets/imagenes/logo-ecopaws.jpg";
 
@@ -127,7 +127,7 @@ export default function Registro() {
     setMensajeExito("");
   };
 
-  const manejarSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const manejarSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
     setMensajeExito("");
@@ -184,7 +184,7 @@ export default function Registro() {
     }
   };
 
-  const manejarVerificacion = async (e: FormEvent<HTMLFormElement>) => {
+  const manejarVerificacion = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
     setMensajeExito("");
@@ -340,6 +340,11 @@ export default function Registro() {
                 placeholder="Ingresá tu nombre"
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
               />
+              {errores.name && (
+                <p className="text-center text-red-400 text-sm mt-1">
+                  {errores.name}
+                </p>
+              )}
             </div>
 
             <div>
@@ -361,6 +366,11 @@ export default function Registro() {
                 placeholder="Ingresá tu apellido"
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
               />
+              {errores.surname && (
+                <p className="text-center text-red-400 text-sm mt-1">
+                  {errores.surname}
+                </p>
+              )}
             </div>
 
             <div>
@@ -383,6 +393,11 @@ export default function Registro() {
                 placeholder="Ej: 3815551234"
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
               />
+              {errores.phone && (
+                <p className="text-center text-red-400 text-sm mt-1">
+                  {errores.phone}
+                </p>
+              )}
             </div>
 
             <div>
@@ -404,6 +419,11 @@ export default function Registro() {
                 placeholder="ejemplo@correo.com"
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
               />
+              {errores.email && (
+                <p className="text-center text-red-400 text-sm mt-1">
+                  {errores.email}
+                </p>
+              )}
             </div>
 
             <div>
@@ -426,6 +446,11 @@ export default function Registro() {
                 placeholder="Mínimo 8 caracteres"
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
               />
+              {errores.password && (
+                <p className="text-center text-red-400 text-sm mt-1">
+                  {errores.password}
+                </p>
+              )}
             </div>
 
             <div>
@@ -447,6 +472,11 @@ export default function Registro() {
                 placeholder="Repetí tu contraseña"
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
               />
+              {errores.confirmarPassword && (
+                <p className="text-center text-red-400 text-sm mt-1 t">
+                  {errores.confirmarPassword}
+                </p>
+              )}
             </div>
 
             <label className="flex items-center gap-2 text-sm text-zinc-400">
