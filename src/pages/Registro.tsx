@@ -123,6 +123,25 @@ export default function Registro() {
       [name]: nuevoValor,
     }));
 
+    setErrores((erroresActuales) => ({
+      ...erroresActuales,
+      [name]: "",
+    }));
+    if (name === "password" || name === "confirmarPassword") {
+      setErrores((erroresActuales) => ({
+        ...erroresActuales,
+        confirmarPassword:
+          name === "confirmarPassword" && !nuevoValor
+            ? "Debés confirmar tu contraseña."
+            : (name === "password" ? nuevoValor : formulario.password) !==
+                (name === "confirmarPassword"
+                  ? nuevoValor
+                  : formulario.confirmarPassword)
+              ? "Las contraseñas no coinciden."
+              : "",
+      }));
+    }
+
     setError("");
     setMensajeExito("");
   };
