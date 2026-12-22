@@ -41,14 +41,39 @@ export default function Registro() {
   const [codigo, setCodigo] = useState("");
   const [verificando, setVerificando] = useState(false);
   const [reenviando, setReenviando] = useState(false);
+
   const validarFormulario = () => {
     const nuevosErrores: Partial<Record<keyof DatosFormulario, string>> = {};
-    // Validación del nombre
+
     const nombre = formulario.name.trim();
 
     if (nombre.length < 3) {
       nuevosErrores.name = "El nombre debe tener al menos 3 caracteres.";
     }
+    const apellido = formulario.surname.trim();
+
+    if (apellido.length < 2) {
+      nuevosErrores.surname = "El apellido debe tener al menos 2 caracteres.";
+    }
+
+    const telefono = formulario.phone.trim();
+
+    if (telefono.length < 10) {
+      nuevosErrores.phone = "El teléfono debe tener al menos 10 dígitos.";
+    }
+
+    const email = formulario.email.trim();
+
+    const expresionEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!email) {
+      nuevosErrores.email = "El correo electrónico es obligatorio.";
+    } else if (email.length > 100) {
+      nuevosErrores.email = "El correo no puede superar los 100 caracteres.";
+    } else if (!expresionEmail.test(email)) {
+      nuevosErrores.email = "Ingresá un correo electrónico válido.";
+    }
+
     return nuevosErrores;
   };
 
@@ -360,6 +385,7 @@ export default function Registro() {
                 id="email"
                 name="email"
                 type="email"
+                maxLength={100}
                 autoComplete="email"
                 value={formulario.email}
                 onChange={manejarCambio}
