@@ -649,28 +649,32 @@ export default function Administracion() {
       ) {
         setSolicitudSeleccionada((prev) => (prev ? { ...prev, estado } : null));
       }
-      if (
-        estado === 'aprobada' &&
-        solicitudActual?.tipoSolicitud === 'adopcion' &&
-        solicitudActual.mascotaId
-      ) {
+      if (solicitudActual?.mascotaId) {
         const mascotaId =
           typeof solicitudActual.mascotaId === 'string'
             ? solicitudActual.mascotaId
             : (solicitudActual.mascotaId as { _id?: string })._id ?? '';
         if (mascotaId) {
-          const resMascota = await fetch(`${API_URL}/mascotas/${mascotaId}`, {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({ status: 'adoptada' }),
-          });
-          if (resMascota.ok) {
+          if (estado === 'aprobada') {
+            const nuevoStatus = (
+              solicitudActual.tipoSolicitud === 'transito'
+                ? 'en_transito'
+                : 'adoptada'
+            ) as EstadoMascota;
             setMascotas((prev) =>
               prev.map((m) =>
-                getMascotaId(m) === mascotaId ? { ...m, status: 'Adoptada' } : m
+                getMascotaId(m) === mascotaId ? { ...m, status: nuevoStatus } : m
+              )
+            );
+          } else if (
+            estado === 'rechazada' &&
+            solicitudActual.estado === 'aprobada'
+          ) {
+            setMascotas((prev) =>
+              prev.map((m) =>
+                getMascotaId(m) === mascotaId
+                  ? { ...m, status: 'disponible' as EstadoMascota }
+                  : m
               )
             );
           }
@@ -1160,11 +1164,13 @@ export default function Administracion() {
                         <td className="px-4 py-3 text-zinc-400">{totalFotos}</td>
                         <td className="px-4 py-3">
                           <span
-                            className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badgeStatus(
+                            className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${badgeStatus(
                               m.status
                             )}`}
                           >
-                            {m.status}
+                            {String(m.status).toLowerCase() === 'en_transito'
+                              ? 'En tránsito'
+                              : m.status}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-right space-x-2">
@@ -1257,15 +1263,17 @@ export default function Administracion() {
                             </button>
                             <button
                               type="button"
+                              disabled={s.estado === 'aprobada'}
                               onClick={() => cambiarEstadoSolicitud(id, 'aprobada')}
-                              className="px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/25 cursor-pointer"
+                              className="px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/25 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
                             >
                               Aprobar
                             </button>
                             <button
                               type="button"
+                              disabled={s.estado === 'rechazada'}
                               onClick={() => cambiarEstadoSolicitud(id, 'rechazada')}
-                              className="px-3 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-xs font-semibold text-rose-400 hover:bg-rose-500/25 cursor-pointer"
+                              className="px-3 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-xs font-semibold text-rose-400 hover:bg-rose-500/25 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
                             >
                               Rechazar
                             </button>
