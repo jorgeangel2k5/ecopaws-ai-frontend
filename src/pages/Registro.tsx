@@ -33,10 +33,24 @@ export default function Registro() {
   const [error, setError] = useState("");
   const [mensajeExito, setMensajeExito] = useState("");
 
+  const [errores, setErrores] = useState<
+    Partial<Record<keyof DatosFormulario, string>>
+  >({});
+
   const [mostrarVerificacion, setMostrarVerificacion] = useState(false);
   const [codigo, setCodigo] = useState("");
   const [verificando, setVerificando] = useState(false);
   const [reenviando, setReenviando] = useState(false);
+  const validarFormulario = () => {
+    const nuevosErrores: Partial<Record<keyof DatosFormulario, string>> = {};
+    // Validación del nombre
+    const nombre = formulario.name.trim();
+
+    if (nombre.length < 3) {
+      nuevosErrores.name = "El nombre debe tener al menos 3 caracteres.";
+    }
+    return nuevosErrores;
+  };
 
   const manejarCambio = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -69,6 +83,7 @@ export default function Registro() {
 
     if (
       !formulario.name.trim() ||
+      !formulario.surname.trim() ||
       !formulario.phone.trim() ||
       !formulario.email.trim() ||
       !formulario.password ||
