@@ -993,18 +993,7 @@ export default function Administracion() {
                       className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
                     />
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-zinc-300 mb-1">
-                      Refugio (ID)
-                    </label>
-                    <input
-                      type="text"
-                      value={form.shelter}
-                      onChange={(e) => setForm({ ...form, shelter: e.target.value })}
-                      placeholder={usuario?._id || 'ID del refugio'}
-                      className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
-                    />
-                  </div>
+                  
                 </div>
                 <div className="flex flex-wrap gap-6 pt-1 text-sm text-zinc-300">
                   <label className="flex items-center gap-2 cursor-pointer">
