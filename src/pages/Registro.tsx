@@ -6,6 +6,7 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000/api";
 
 interface DatosFormulario {
   name: string;
+  surname: string;
   phone: string;
   email: string;
   password: string;
@@ -14,6 +15,7 @@ interface DatosFormulario {
 
 const FORMULARIO_INICIAL: DatosFormulario = {
   name: "",
+  surname: "",
   phone: "",
   email: "",
   password: "",
@@ -41,9 +43,9 @@ export default function Registro() {
 
     let nuevoValor = value;
 
-    if (name === "name") {
+    if (name === "name" || name === "surname") {
       nuevoValor = value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s'-]/g, "");
-      nuevoValor = nuevoValor.slice(0, 60);
+      nuevoValor = nuevoValor.slice(0, 40);
     }
 
     if (name === "phone") {
@@ -272,18 +274,39 @@ export default function Registro() {
                 htmlFor="name"
                 className="block text-sm font-medium text-zinc-300 mb-1.5"
               >
-                Nombre completo
+                Nombre
               </label>
 
               <input
                 id="name"
                 name="name"
                 type="text"
-                maxLength={60}
-                autoComplete="name"
+                maxLength={40}
+                autoComplete="given-name"
                 value={formulario.name}
                 onChange={manejarCambio}
                 placeholder="Ingresá tu nombre"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="surname"
+                className="block text-sm font-medium text-zinc-300 mb-1.5"
+              >
+                Apellido
+              </label>
+
+              <input
+                id="surname"
+                name="surname"
+                type="text"
+                autoComplete="family-name"
+                maxLength={40}
+                value={formulario.surname}
+                onChange={manejarCambio}
+                placeholder="Ingresá tu apellido"
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
               />
             </div>
