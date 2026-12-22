@@ -279,6 +279,7 @@ export default function Registro() {
                 id="name"
                 name="name"
                 type="text"
+                maxLength={60}
                 autoComplete="name"
                 value={formulario.name}
                 onChange={manejarCambio}
