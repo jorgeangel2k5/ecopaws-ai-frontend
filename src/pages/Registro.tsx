@@ -23,7 +23,8 @@ const FORMULARIO_INICIAL: DatosFormulario = {
 export default function Registro() {
   const navigate = useNavigate();
 
-  const [formulario, setFormulario] = useState<DatosFormulario>(FORMULARIO_INICIAL);
+  const [formulario, setFormulario] =
+    useState<DatosFormulario>(FORMULARIO_INICIAL);
 
   const [mostrarPassword, setMostrarPassword] = useState(false);
   const [cargando, setCargando] = useState(false);
@@ -38,9 +39,21 @@ export default function Registro() {
   const manejarCambio = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
 
+    let nuevoValor = value;
+
+    if (name === "name") {
+      nuevoValor = value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s'-]/g, "");
+      nuevoValor = nuevoValor.slice(0, 60);
+    }
+
+    if (name === "phone") {
+      nuevoValor = value.replace(/\D/g, "");
+      nuevoValor = nuevoValor.slice(0, 15);
+    }
+
     setFormulario((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: nuevoValor,
     }));
 
     setError("");
@@ -108,7 +121,7 @@ export default function Registro() {
       setMensajeExito(
         data.mensaje ||
           data.message ||
-          "¡Registro exitoso! Revisá tu correo e ingresá el código de 6 dígitos."
+          "¡Registro exitoso! Revisá tu correo e ingresá el código de 6 dígitos.",
       );
     } catch {
       setError("No se pudo conectar con el servidor. Intentá nuevamente.");
@@ -153,7 +166,7 @@ export default function Registro() {
           data.mensaje ||
             data.message ||
             data.error ||
-            "No se pudo verificar el correo."
+            "No se pudo verificar el correo.",
         );
         return;
       }
@@ -201,7 +214,7 @@ export default function Registro() {
           data.mensaje ||
             data.message ||
             data.error ||
-            "No se pudo reenviar el código."
+            "No se pudo reenviar el código.",
         );
         return;
       }
@@ -209,7 +222,7 @@ export default function Registro() {
       setMensajeExito(
         data.mensaje ||
           data.message ||
-          "Te enviamos un nuevo código a tu correo."
+          "Te enviamos un nuevo código a tu correo.",
       );
     } catch {
       setError("No se pudo conectar con el servidor. Intentá nuevamente.");
@@ -287,6 +300,8 @@ export default function Registro() {
                 name="phone"
                 type="tel"
                 autoComplete="tel"
+                inputMode="numeric"
+                maxLength={15}
                 value={formulario.phone}
                 onChange={manejarCambio}
                 placeholder="Ej: 3815551234"
