@@ -421,6 +421,7 @@ export default function Administracion() {
         ? { url: img.url.trim(), publicId: img.publicId }
         : { url: img.url.trim() }
     );
+    
     const nombreCorregido = capitalizarPrimera(form.name.trim());
     const edadCorregida = capitalizarPalabras(form.age.trim());
     const descripcionCorregida = form.description.trim();
@@ -951,7 +952,8 @@ export default function Administracion() {
                   </span>
                   <button
                     type="button"
-                    disabled={generandoHistoria || guardando}
+                    disabled={!todosCompletos || generandoHistoria || guardando}
+
                     onClick={handleGenerarHistoriaIA}
                     className="px-4 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-50 text-amber-400 font-semibold text-xs border border-amber-500/30 transition-colors cursor-pointer"
                   >
