@@ -1094,9 +1094,12 @@ export default function Administracion() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-800">
+               
+                    );
                   {mascotasFiltradas.map((m) => {
                     const id = getMascotaId(m);
                     const totalFotos = Array.isArray(m.images) ? m.images.length : 0;
+                  
                     return (
                       <tr key={id} className="hover:bg-zinc-800/40">
                         <td className="px-4 py-3 font-semibold text-white">{m.name}</td>
