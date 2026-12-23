@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ChangeEvent } from "react";
+import { useState, type SubmitEvent, type ChangeEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import logoEcoPaws from "../assets/imagenes/logo-ecopaws.jpg";
 
@@ -6,6 +6,7 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000/api";
 
 interface DatosFormulario {
   name: string;
+  surname: string;
   phone: string;
   email: string;
   password: string;
@@ -14,6 +15,7 @@ interface DatosFormulario {
 
 const FORMULARIO_INICIAL: DatosFormulario = {
   name: "",
+  surname: "",
   phone: "",
   email: "",
   password: "",
@@ -23,53 +25,137 @@ const FORMULARIO_INICIAL: DatosFormulario = {
 export default function Registro() {
   const navigate = useNavigate();
 
-  const [formulario, setFormulario] = useState<DatosFormulario>(FORMULARIO_INICIAL);
+  const [formulario, setFormulario] =
+    useState<DatosFormulario>(FORMULARIO_INICIAL);
 
   const [mostrarPassword, setMostrarPassword] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
   const [mensajeExito, setMensajeExito] = useState("");
 
+  const [errores, setErrores] = useState<
+    Partial<Record<keyof DatosFormulario, string>>
+  >({});
+
   const [mostrarVerificacion, setMostrarVerificacion] = useState(false);
   const [codigo, setCodigo] = useState("");
   const [verificando, setVerificando] = useState(false);
   const [reenviando, setReenviando] = useState(false);
 
+  const validarFormulario = () => {
+    const nuevosErrores: Partial<Record<keyof DatosFormulario, string>> = {};
+
+    const nombre = formulario.name.trim();
+
+    if (nombre.length < 3) {
+      nuevosErrores.name = "El nombre debe tener al menos 3 caracteres.";
+    }
+    const apellido = formulario.surname.trim();
+
+    if (apellido.length < 2) {
+      nuevosErrores.surname = "El apellido debe tener al menos 2 caracteres.";
+    }
+
+    const telefono = formulario.phone.trim();
+
+    if (telefono.length < 10) {
+      nuevosErrores.phone = "El teléfono debe tener al menos 10 dígitos.";
+    }
+
+    const email = formulario.email.trim();
+
+    const expresionEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!email) {
+      nuevosErrores.email = "El correo electrónico es obligatorio.";
+    } else if (email.length > 100) {
+      nuevosErrores.email = "El correo no puede superar los 100 caracteres.";
+    } else if (!expresionEmail.test(email)) {
+      nuevosErrores.email = "Ingresá un correo electrónico válido.";
+    }
+
+    // Validación de la contraseña
+    const password = formulario.password;
+
+    if (password.length < 8) {
+      nuevosErrores.password =
+        "La contraseña debe tener al menos 8 caracteres.";
+    } else if (password.length > 64) {
+      nuevosErrores.password =
+        "La contraseña no puede superar los 64 caracteres.";
+    } else if (!/[A-Z]/.test(password)) {
+      nuevosErrores.password =
+        "La contraseña debe contener al menos una mayúscula.";
+    } else if (!/[a-z]/.test(password)) {
+      nuevosErrores.password =
+        "La contraseña debe contener al menos una minúscula.";
+    } else if (!/[0-9]/.test(password)) {
+      nuevosErrores.password =
+        "La contraseña debe contener al menos un número.";
+    }
+
+    if (!formulario.confirmarPassword) {
+      nuevosErrores.confirmarPassword = "Debés confirmar tu contraseña.";
+    } else if (formulario.password !== formulario.confirmarPassword) {
+      nuevosErrores.confirmarPassword = "Las contraseñas no coinciden.";
+    }
+
+    return nuevosErrores;
+  };
+
   const manejarCambio = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
 
+    let nuevoValor = value;
+
+    if (name === "name" || name === "surname") {
+      nuevoValor = value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s'-]/g, "");
+      nuevoValor = nuevoValor.slice(0, 40);
+    }
+
+    if (name === "phone") {
+      nuevoValor = value.replace(/\D/g, "");
+      nuevoValor = nuevoValor.slice(0, 15);
+    }
+
     setFormulario((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: nuevoValor,
     }));
+
+    setErrores((erroresActuales) => ({
+      ...erroresActuales,
+      [name]: "",
+    }));
+    if (name === "password" || name === "confirmarPassword") {
+      setErrores((erroresActuales) => ({
+        ...erroresActuales,
+        confirmarPassword:
+          name === "confirmarPassword" && !nuevoValor
+            ? "Debés confirmar tu contraseña."
+            : (name === "password" ? nuevoValor : formulario.password) !==
+                (name === "confirmarPassword"
+                  ? nuevoValor
+                  : formulario.confirmarPassword)
+              ? "Las contraseñas no coinciden."
+              : "",
+      }));
+    }
 
     setError("");
     setMensajeExito("");
   };
 
-  const manejarSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const manejarSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
     setMensajeExito("");
 
-    if (
-      !formulario.name.trim() ||
-      !formulario.phone.trim() ||
-      !formulario.email.trim() ||
-      !formulario.password ||
-      !formulario.confirmarPassword
-    ) {
-      setError("Completá todos los campos.");
-      return;
-    }
+    const nuevosErrores = validarFormulario();
 
-    if (formulario.password.length < 8) {
-      setError("La contraseña debe tener al menos 8 caracteres.");
-      return;
-    }
+    setErrores(nuevosErrores);
 
-    if (formulario.password !== formulario.confirmarPassword) {
-      setError("Las contraseñas no coinciden.");
+    if (Object.keys(nuevosErrores).length > 0) {
       return;
     }
 
@@ -108,7 +194,7 @@ export default function Registro() {
       setMensajeExito(
         data.mensaje ||
           data.message ||
-          "¡Registro exitoso! Revisá tu correo e ingresá el código de 6 dígitos."
+          "¡Registro exitoso! Revisá tu correo e ingresá el código de 6 dígitos.",
       );
     } catch {
       setError("No se pudo conectar con el servidor. Intentá nuevamente.");
@@ -117,7 +203,7 @@ export default function Registro() {
     }
   };
 
-  const manejarVerificacion = async (e: FormEvent<HTMLFormElement>) => {
+  const manejarVerificacion = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
     setMensajeExito("");
@@ -153,7 +239,7 @@ export default function Registro() {
           data.mensaje ||
             data.message ||
             data.error ||
-            "No se pudo verificar el correo."
+            "No se pudo verificar el correo.",
         );
         return;
       }
@@ -201,7 +287,7 @@ export default function Registro() {
           data.mensaje ||
             data.message ||
             data.error ||
-            "No se pudo reenviar el código."
+            "No se pudo reenviar el código.",
         );
         return;
       }
@@ -209,7 +295,7 @@ export default function Registro() {
       setMensajeExito(
         data.mensaje ||
           data.message ||
-          "Te enviamos un nuevo código a tu correo."
+          "Te enviamos un nuevo código a tu correo.",
       );
     } catch {
       setError("No se pudo conectar con el servidor. Intentá nuevamente.");
@@ -259,19 +345,51 @@ export default function Registro() {
                 htmlFor="name"
                 className="block text-sm font-medium text-zinc-300 mb-1.5"
               >
-                Nombre completo
+                Nombre
               </label>
 
               <input
                 id="name"
                 name="name"
                 type="text"
-                autoComplete="name"
+                maxLength={40}
+                autoComplete="given-name"
                 value={formulario.name}
                 onChange={manejarCambio}
                 placeholder="Ingresá tu nombre"
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
               />
+              {errores.name && (
+                <p className="text-center text-red-400 text-sm mt-1">
+                  {errores.name}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="surname"
+                className="block text-sm font-medium text-zinc-300 mb-1.5"
+              >
+                Apellido
+              </label>
+
+              <input
+                id="surname"
+                name="surname"
+                type="text"
+                autoComplete="family-name"
+                maxLength={40}
+                value={formulario.surname}
+                onChange={manejarCambio}
+                placeholder="Ingresá tu apellido"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+              />
+              {errores.surname && (
+                <p className="text-center text-red-400 text-sm mt-1">
+                  {errores.surname}
+                </p>
+              )}
             </div>
 
             <div>
@@ -287,11 +405,18 @@ export default function Registro() {
                 name="phone"
                 type="tel"
                 autoComplete="tel"
+                inputMode="numeric"
+                maxLength={15}
                 value={formulario.phone}
                 onChange={manejarCambio}
                 placeholder="Ej: 3815551234"
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
               />
+              {errores.phone && (
+                <p className="text-center text-red-400 text-sm mt-1">
+                  {errores.phone}
+                </p>
+              )}
             </div>
 
             <div>
@@ -306,12 +431,18 @@ export default function Registro() {
                 id="email"
                 name="email"
                 type="email"
+                maxLength={100}
                 autoComplete="email"
                 value={formulario.email}
                 onChange={manejarCambio}
                 placeholder="ejemplo@correo.com"
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
               />
+              {errores.email && (
+                <p className="text-center text-red-400 text-sm mt-1">
+                  {errores.email}
+                </p>
+              )}
             </div>
 
             <div>
@@ -326,12 +457,19 @@ export default function Registro() {
                 id="password"
                 name="password"
                 type={mostrarPassword ? "text" : "password"}
+                minLength={8}
+                maxLength={64}
                 autoComplete="new-password"
                 value={formulario.password}
                 onChange={manejarCambio}
                 placeholder="Mínimo 8 caracteres"
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
               />
+              {errores.password && (
+                <p className="text-center text-red-400 text-sm mt-1">
+                  {errores.password}
+                </p>
+              )}
             </div>
 
             <div>
@@ -346,12 +484,18 @@ export default function Registro() {
                 id="confirmarPassword"
                 name="confirmarPassword"
                 type={mostrarPassword ? "text" : "password"}
+                maxLength={64}
                 autoComplete="new-password"
                 value={formulario.confirmarPassword}
                 onChange={manejarCambio}
                 placeholder="Repetí tu contraseña"
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
               />
+              {errores.confirmarPassword && (
+                <p className="text-center text-red-400 text-sm mt-1 t">
+                  {errores.confirmarPassword}
+                </p>
+              )}
             </div>
 
             <label className="flex items-center gap-2 text-sm text-zinc-400">
