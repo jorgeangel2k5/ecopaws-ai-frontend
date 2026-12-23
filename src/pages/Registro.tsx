@@ -1,3 +1,4 @@
+
 import { useState, type FormEvent, type ChangeEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import logoEcoPaws from "../assets/imagenes/logo-ecopaws.jpg";
@@ -6,6 +7,7 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000/api";
 
 interface DatosFormulario {
   name: string;
+  apellido: string;
   phone: string;
   email: string;
   password: string;
@@ -14,6 +16,7 @@ interface DatosFormulario {
 
 const FORMULARIO_INICIAL: DatosFormulario = {
   name: "",
+  apellido: "",
   phone: "",
   email: "",
   password: "",
@@ -54,6 +57,7 @@ export default function Registro() {
 
     if (
       !formulario.name.trim() ||
+      !formulario.apellido.trim() ||
       !formulario.phone.trim() ||
       !formulario.email.trim() ||
       !formulario.password ||
@@ -82,7 +86,8 @@ export default function Registro() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          name: formulario.name.trim(),
+          // El backend recibe nombre y apellido juntos en el campo name.
+          name: `${formulario.name.trim()} ${formulario.apellido.trim()}`,
           phone: formulario.phone.trim(),
           email: formulario.email.trim().toLowerCase(),
           password: formulario.password,
@@ -259,17 +264,37 @@ export default function Registro() {
                 htmlFor="name"
                 className="block text-sm font-medium text-zinc-300 mb-1.5"
               >
-                Nombre completo
+                Nombre
               </label>
 
               <input
                 id="name"
                 name="name"
                 type="text"
-                autoComplete="name"
+                autoComplete="given-name"
                 value={formulario.name}
                 onChange={manejarCambio}
                 placeholder="Ingresá tu nombre"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="apellido"
+                className="block text-sm font-medium text-zinc-300 mb-1.5"
+              >
+                Apellido
+              </label>
+
+              <input
+                id="apellido"
+                name="apellido"
+                type="text"
+                autoComplete="family-name"
+                value={formulario.apellido}
+                onChange={manejarCambio}
+                placeholder="Ingresá tu apellido"
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
               />
             </div>
