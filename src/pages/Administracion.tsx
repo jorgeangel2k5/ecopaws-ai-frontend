@@ -1034,6 +1034,18 @@ export default function Administracion() {
                   </label>
                 </div>
                 <div className="flex justify-end gap-3 pt-2">
+              
+              
+                  <button
+                    type="button"
+                    disabled={!todosCompletos || generandoHistoria || guardando}
+
+                    onClick={handleGenerarHistoriaIA}
+                    className="px-4 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-50 text-amber-400 font-semibold text-xs border border-amber-500/30 transition-colors cursor-pointer"
+                  >
+                    {generandoHistoria ? 'Generando...' : 'Generar historia con IA'}
+                  </button>
+                
                   <button
                     type="button"
                     onClick={() => setMostrarFormulario(false)}
