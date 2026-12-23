@@ -395,7 +395,16 @@ export default function Administracion() {
       setGenerandoHistoria(false);
     }
   };
-
+  const todosCompletos = Boolean(
+                      form.name &&
+                      form.species &&
+                      form.sex &&
+                      form.age &&
+                      form.size &&
+                      form.energyLevel &&
+                      form.status &&
+                      form.images.length > 0
+                    );
   const handleGuardar = async (e: FormEvent) => {
     e.preventDefault();
     if (
@@ -417,6 +426,7 @@ export default function Administracion() {
         ? { url: img.url.trim(), publicId: img.publicId }
         : { url: img.url.trim() }
     );
+    
     const nombreCorregido = capitalizarPrimera(form.name.trim());
     const edadCorregida = capitalizarPalabras(form.age.trim());
     const descripcionCorregida = form.description.trim();
@@ -1001,7 +1011,8 @@ export default function Administracion() {
                   </span>
                   <button
                     type="button"
-                    disabled={generandoHistoria || guardando}
+                    disabled={!todosCompletos || generandoHistoria || guardando}
+
                     onClick={handleGenerarHistoriaIA}
                     className="px-4 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-50 text-amber-400 font-semibold text-xs border border-amber-500/30 transition-colors cursor-pointer"
                   >
@@ -1142,9 +1153,12 @@ export default function Administracion() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-800">
+               
+                    );
                   {mascotasFiltradas.map((m) => {
                     const id = getMascotaId(m);
                     const totalFotos = Array.isArray(m.images) ? m.images.length : 0;
+                  
                     return (
                       <tr key={id} className="hover:bg-zinc-800/40">
                         <td className="px-4 py-3 font-semibold text-white">{m.name}</td>
