@@ -390,16 +390,18 @@ export default function Administracion() {
       setGenerandoHistoria(false);
     }
   };
-  const todosCompletos = Boolean(
-                      form.name &&
-                      form.species &&
-                      form.sex &&
-                      form.age &&
-                      form.size &&
-                      form.energyLevel &&
-                      form.status &&
-                      form.images.length > 0
-                    );
+ const todosCompletos = Boolean(
+  form.name.trim() &&
+  form.species &&
+  form.sex &&
+  form.age &&
+  form.size &&
+  form.energyLevel &&
+  form.status &&
+  form.images.length > 0 &&
+  form.medicalNotes.trim() !== ''
+);
+
   const handleGuardar = async (e: FormEvent) => {
     e.preventDefault();
     if (
