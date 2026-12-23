@@ -948,19 +948,20 @@ export default function Administracion() {
                     </div>
                   </div>
                 )}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <span className="text-xs text-zinc-400">
-                    Generá descripción e historia con el backend a partir de los rasgos cargados.
-                  </span>
-                  <button
-                    type="button"
-                    disabled={!todosCompletos || generandoHistoria || guardando}
-
-                    onClick={handleGenerarHistoriaIA}
-                    className="px-4 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-50 text-amber-400 font-semibold text-xs border border-amber-500/30 transition-colors cursor-pointer"
-                  >
-                    {generandoHistoria ? 'Generando...' : 'Generar historia con IA'}
-                  </button>
+             <div className="grid grid-cols-1 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-300 mb-1">
+                      Notas médicas *
+                    </label>
+                    <input
+                      type="text"
+                      value={form.medicalNotes}
+                      onChange={(e) => setForm({ ...form, medicalNotes: e.target.value })}
+                      placeholder="Ej: Control al día, sin alergias"
+                      className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                  
                 </div>
                 {mensajeIA && (
                   <p className="text-xs font-medium text-amber-400">{mensajeIA}</p>
@@ -993,21 +994,7 @@ export default function Administracion() {
                     />
                   </div>
                 </div>
-                <div className="grid grid-cols-1 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-zinc-300 mb-1">
-                      Notas médicas
-                    </label>
-                    <input
-                      type="text"
-                      value={form.medicalNotes}
-                      onChange={(e) => setForm({ ...form, medicalNotes: e.target.value })}
-                      placeholder="Ej: Control al día, sin alergias"
-                      className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
-                    />
-                  </div>
-                  
-                </div>
+            
                 <div className="flex flex-wrap gap-6 pt-1 text-sm text-zinc-300">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
