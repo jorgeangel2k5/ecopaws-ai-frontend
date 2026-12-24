@@ -1,4 +1,3 @@
-
 import { useState, type FormEvent, type ChangeEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import logoEcoPaws from "../assets/imagenes/logo-ecopaws.jpg";
@@ -67,6 +66,16 @@ export default function Registro() {
       valorFinal = value.replace(/\D/g, "").slice(0, 15);
     }
 
+    // Email: máximo 25 caracteres.
+    if (name === "email") {
+      valorFinal = value.slice(0, 25);
+    }
+
+    // Contraseña y confirmación: máximo 25 caracteres.
+    if (name === "password" || name === "confirmarPassword") {
+      valorFinal = value.slice(0, 25);
+    }
+
     setFormulario((prev) => ({
       ...prev,
       [name]: valorFinal,
@@ -99,6 +108,7 @@ export default function Registro() {
     // Limpia los espacios al principio y al final.
     const nombreLimpio = formulario.name.trim();
     const apellidoLimpio = formulario.apellido.trim();
+    const emailLimpio = formulario.email.trim();
 
     // Nombre: mínimo 31 y máximo 40 caracteres.
     if (nombreLimpio.length < 31 || nombreLimpio.length > 40) {
@@ -131,15 +141,30 @@ export default function Registro() {
       return;
     }
 
+    // Email: mínimo 5 y máximo 25 caracteres.
+    if (emailLimpio.length < 5 || emailLimpio.length > 25) {
+      setError("El email debe tener entre 5 y 25 caracteres.");
+      return;
+    }
+
     // Comprueba que el correo tenga un formato válido.
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formulario.email.trim())) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLimpio)) {
       setError("Ingresá un correo electrónico válido.");
       return;
     }
 
-    // La contraseña debe tener al menos 8 caracteres.
-    if (formulario.password.length < 8) {
-      setError("La contraseña debe tener al menos 8 caracteres.");
+    // La contraseña debe tener entre 8 y 25 caracteres.
+    if (formulario.password.length < 8 || formulario.password.length > 25) {
+      setError("La contraseña debe tener entre 8 y 25 caracteres.");
+      return;
+    }
+
+    // La confirmación debe tener entre 8 y 25 caracteres.
+    if (
+      formulario.confirmarPassword.length < 8 ||
+      formulario.confirmarPassword.length > 25
+    ) {
+      setError("La confirmación debe tener entre 8 y 25 caracteres.");
       return;
     }
 
@@ -168,7 +193,7 @@ export default function Registro() {
           name: nombreLimpio,
           surname: apellidoLimpio,
           phone: formulario.phone.trim(),
-          email: formulario.email.trim().toLowerCase(),
+          email: emailLimpio.toLowerCase(),
           password: formulario.password,
         }),
       });
@@ -421,7 +446,7 @@ export default function Registro() {
               />
             </div>
 
-            {/* Campo de correo electrónico. */}
+            {/* Campo de correo electrónico: entre 5 y 25 caracteres. */}
             <div>
               <label
                 htmlFor="email"
@@ -435,6 +460,8 @@ export default function Registro() {
                 name="email"
                 type="email"
                 autoComplete="email"
+                minLength={5}
+                maxLength={25}
                 value={formulario.email}
                 onChange={manejarCambio}
                 placeholder="ejemplo@correo.com"
@@ -442,7 +469,7 @@ export default function Registro() {
               />
             </div>
 
-            {/* Campo de contraseña: mínimo 8 caracteres. */}
+            {/* Campo de contraseña: entre 8 y 25 caracteres. */}
             <div>
               <label
                 htmlFor="password"
@@ -457,14 +484,15 @@ export default function Registro() {
                 type={mostrarPassword ? "text" : "password"}
                 autoComplete="new-password"
                 minLength={8}
+                maxLength={25}
                 value={formulario.password}
                 onChange={manejarCambio}
-                placeholder="Mínimo 8 caracteres"
+                placeholder="Entre 8 y 25 caracteres"
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
               />
             </div>
 
-            {/* Campo para confirmar la contraseña. */}
+            {/* Campo para confirmar la contraseña: entre 8 y 25 caracteres. */}
             <div>
               <label
                 htmlFor="confirmarPassword"
@@ -479,6 +507,7 @@ export default function Registro() {
                 type={mostrarPassword ? "text" : "password"}
                 autoComplete="new-password"
                 minLength={8}
+                maxLength={25}
                 value={formulario.confirmarPassword}
                 onChange={manejarCambio}
                 placeholder="Repetí tu contraseña"
