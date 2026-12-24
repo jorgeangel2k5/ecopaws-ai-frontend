@@ -1,11 +1,9 @@
-
 import { useState, type FormEvent, type ChangeEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import logoEcoPaws from "../assets/imagenes/logo-ecopaws.jpg";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000/api";
 
-// Estructura de los datos que se guardan en el formulario.
 interface DatosFormulario {
   name: string;
   apellido: string;
@@ -15,7 +13,6 @@ interface DatosFormulario {
   confirmarPassword: string;
 }
 
-// Valores iniciales: todos los campos comienzan vacíos.
 const FORMULARIO_INICIAL: DatosFormulario = {
   name: "",
   apellido: "",
@@ -28,58 +25,52 @@ const FORMULARIO_INICIAL: DatosFormulario = {
 export default function Registro() {
   const navigate = useNavigate();
 
-  // Guarda los datos que el usuario va escribiendo.
   const [formulario, setFormulario] =
     useState<DatosFormulario>(FORMULARIO_INICIAL);
 
-  // Controla si se muestran las contraseñas o aparecen ocultas.
   const [mostrarPassword, setMostrarPassword] = useState(false);
 
-  // Estados para controlar el envío y los mensajes del formulario.
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
   const [mensajeExito, setMensajeExito] = useState("");
 
-  // Estados para la verificación del correo electrónico.
   const [mostrarVerificacion, setMostrarVerificacion] = useState(false);
   const [codigo, setCodigo] = useState("");
   const [verificando, setVerificando] = useState(false);
   const [reenviando, setReenviando] = useState(false);
 
-  // Controla los cambios de los campos y aplica sus restricciones.
+  // Maneja los cambios de los campos y aplica restricciones.
   const manejarCambio = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
 
     let valorFinal = value;
 
-    // Nombre completo: permite letras, tildes y espacios.
-    // Elimina números y símbolos y limita el campo a 20 caracteres.
+    // Nombre: permite letras, tildes y espacios.
+    // Máximo 40 caracteres.
     if (name === "name") {
       valorFinal = value
         .replace(/[^a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s]/g, "")
-        .slice(0, 20);
+        .slice(0, 40);
     }
 
     // Apellido: permite letras, tildes y espacios.
-    // Elimina números y símbolos y limita el campo a 10 caracteres.
+    // Máximo 40 caracteres.
     if (name === "apellido") {
       valorFinal = value
         .replace(/[^a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s]/g, "")
-        .slice(0, 10);
+        .slice(0, 40);
     }
 
-    // Teléfono: solamente permite números y hasta 15 dígitos.
+    // Teléfono: solamente números y hasta 15 dígitos.
     if (name === "phone") {
       valorFinal = value.replace(/\D/g, "").slice(0, 15);
     }
 
-    // Actualiza únicamente el campo que el usuario modificó.
     setFormulario((prev) => ({
       ...prev,
       [name]: valorFinal,
     }));
 
-    // Limpia los mensajes cuando el usuario vuelve a escribir.
     setError("");
     setMensajeExito("");
   };
@@ -104,32 +95,36 @@ export default function Registro() {
       return;
     }
 
-    // Comprueba que el nombre no supere los 20 caracteres.
-    if (formulario.name.trim().length > 20) {
-      setError("El nombre completo no puede superar los 20 caracteres.");
+    // Limpia los espacios al principio y al final.
+    const nombreLimpio = formulario.name.trim();
+    const apellidoLimpio = formulario.apellido.trim();
+
+    // Nombre: mínimo 3 y máximo 40 caracteres.
+    if (nombreLimpio.length < 3 || nombreLimpio.length > 40) {
+      setError("El nombre debe tener entre 3 y 40 caracteres.");
       return;
     }
 
-    // Comprueba que el apellido no supere los 10 caracteres.
-    if (formulario.apellido.trim().length > 10) {
-      setError("El apellido no puede superar los 10 caracteres.");
+    // Apellido: mínimo 3 y máximo 40 caracteres.
+    if (apellidoLimpio.length < 3 || apellidoLimpio.length > 40) {
+      setError("El apellido debe tener entre 3 y 40 caracteres.");
       return;
     }
 
-    // Comprueba que nombre y apellido contengan solamente letras y espacios.
+    // Nombre y apellido solamente pueden contener letras y espacios.
     const regexNombre = /^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s]+$/;
 
-    if (!regexNombre.test(formulario.name.trim())) {
-      setError("El nombre completo solo puede contener letras y espacios.");
+    if (!regexNombre.test(nombreLimpio)) {
+      setError("El nombre solo puede contener letras y espacios.");
       return;
     }
 
-    if (!regexNombre.test(formulario.apellido.trim())) {
+    if (!regexNombre.test(apellidoLimpio)) {
       setError("El apellido solo puede contener letras y espacios.");
       return;
     }
 
-    // Comprueba que el teléfono tenga entre 1 y 15 dígitos.
+    // Teléfono: entre 1 y 15 dígitos.
     if (!/^\d{1,15}$/.test(formulario.phone)) {
       setError("El teléfono debe contener solamente números y hasta 15 dígitos.");
       return;
@@ -156,15 +151,15 @@ export default function Registro() {
     setCargando(true);
 
     try {
-      // Envía los datos del registro al backend.
+      // Envía nombre y apellido por separado al backend.
       const respuesta = await fetch(`${API_URL}/auth/registro`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          // El backend recibe el nombre y apellido juntos en el campo name.
-          name: `${formulario.name.trim()} ${formulario.apellido.trim()}`,
+          name: nombreLimpio,
+          surname: apellidoLimpio,
           phone: formulario.phone.trim(),
           email: formulario.email.trim().toLowerCase(),
           password: formulario.password,
@@ -173,7 +168,7 @@ export default function Registro() {
 
       const data = await respuesta.json();
 
-      // Si el servidor devuelve un error, lo muestra en pantalla.
+      // Si el servidor devuelve un error, lo muestra.
       if (!respuesta.ok || !data.ok) {
         const mensaje =
           data.mensaje ||
@@ -195,10 +190,8 @@ export default function Registro() {
           "¡Registro exitoso! Revisá tu correo e ingresá el código de 6 dígitos."
       );
     } catch {
-      // Informa si no se pudo conectar con el servidor.
       setError("No se pudo conectar con el servidor. Intentá nuevamente.");
     } finally {
-      // Finaliza el estado de carga.
       setCargando(false);
     }
   };
@@ -224,7 +217,6 @@ export default function Registro() {
     setVerificando(true);
 
     try {
-      // Envía el correo y el código para verificar la cuenta.
       const respuesta = await fetch(`${API_URL}/auth/verificar-email`, {
         method: "POST",
         headers: {
@@ -238,7 +230,6 @@ export default function Registro() {
 
       const data = await respuesta.json();
 
-      // Si el código no es válido, muestra el error.
       if (!respuesta.ok || !data.ok) {
         setError(
           data.mensaje ||
@@ -249,10 +240,9 @@ export default function Registro() {
         return;
       }
 
-      // Guarda el correo para enviarlo a la pantalla de inicio de sesión.
       const correoVerificado = formulario.email.trim().toLowerCase();
 
-      // Limpia el formulario una vez que la cuenta fue verificada.
+      // Limpia el formulario una vez verificada la cuenta.
       setFormulario(FORMULARIO_INICIAL);
       setMostrarPassword(false);
       setCodigo("");
@@ -260,7 +250,7 @@ export default function Registro() {
       setError("");
       setMensajeExito("");
 
-      // Redirige al usuario a la pantalla de inicio de sesión.
+      // Redirige al usuario al inicio de sesión.
       navigate("/iniciar-sesion", {
         replace: true,
         state: { correoVerificado },
@@ -279,7 +269,6 @@ export default function Registro() {
     setReenviando(true);
 
     try {
-      // Solicita al backend que envíe otro código al correo registrado.
       const respuesta = await fetch(`${API_URL}/auth/reenviar-codigo`, {
         method: "POST",
         headers: {
@@ -292,7 +281,6 @@ export default function Registro() {
 
       const data = await respuesta.json();
 
-      // Si el servidor no pudo enviar el código, muestra el error.
       if (!respuesta.ok || !data.ok) {
         setError(
           data.mensaje ||
@@ -303,7 +291,6 @@ export default function Registro() {
         return;
       }
 
-      // Informa que se envió un nuevo código.
       setMensajeExito(
         data.mensaje ||
           data.message ||
@@ -340,14 +327,14 @@ export default function Registro() {
           </p>
         </div>
 
-        {/* Mensaje de error en color rojo. */}
+        {/* Mensaje de error. */}
         {error && (
           <div className="mb-5 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
             {error}
           </div>
         )}
 
-        {/* Mensaje de éxito en color verde. */}
+        {/* Mensaje de éxito. */}
         {mensajeExito && (
           <div className="mb-5 rounded-xl border border-green-500/40 bg-green-500/10 px-4 py-3 text-sm text-green-300">
             {mensajeExito}
@@ -358,13 +345,13 @@ export default function Registro() {
         {!mostrarVerificacion ? (
           <form onSubmit={manejarSubmit} className="space-y-5" noValidate>
 
-            {/* Campo de nombre completo: máximo 20 caracteres. */}
+            {/* Campo de nombre: entre 3 y 40 caracteres. */}
             <div>
               <label
                 htmlFor="name"
                 className="block text-sm font-medium text-zinc-300 mb-1.5"
               >
-                Nombre completo
+                Nombre
               </label>
 
               <input
@@ -372,15 +359,16 @@ export default function Registro() {
                 name="name"
                 type="text"
                 autoComplete="given-name"
-                maxLength={20}
+                minLength={3}
+                maxLength={40}
                 value={formulario.name}
                 onChange={manejarCambio}
-                placeholder="Ingresá tu nombre completo"
+                placeholder="Ingresá tu nombre"
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
               />
             </div>
 
-            {/* Campo de apellido: máximo 10 caracteres. */}
+            {/* Campo de apellido: entre 3 y 40 caracteres. */}
             <div>
               <label
                 htmlFor="apellido"
@@ -394,7 +382,8 @@ export default function Registro() {
                 name="apellido"
                 type="text"
                 autoComplete="family-name"
-                maxLength={10}
+                minLength={3}
+                maxLength={40}
                 value={formulario.apellido}
                 onChange={manejarCambio}
                 placeholder="Ingresá tu apellido"
@@ -501,7 +490,7 @@ export default function Registro() {
               Mostrar contraseñas
             </label>
 
-            {/* Botón de registro: se desactiva mientras se envían los datos. */}
+            {/* Botón de registro. */}
             <button
               type="submit"
               disabled={cargando}
