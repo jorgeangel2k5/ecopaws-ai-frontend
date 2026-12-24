@@ -1,3 +1,4 @@
+
 import { useState, type FormEvent, type ChangeEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import logoEcoPaws from "../assets/imagenes/logo-ecopaws.jpg";
@@ -106,7 +107,7 @@ export default function Registro() {
     }
 
     // Apellido: mínimo 3 y máximo 40 caracteres.
-    if ( apellidoLimpio.length > 40) {
+    if (apellidoLimpio.length < 3 || apellidoLimpio.length > 40) {
       setError("El apellido debe tener entre 3 y 40 caracteres.");
       return;
     }
@@ -139,6 +140,12 @@ export default function Registro() {
     // La contraseña debe tener al menos 8 caracteres.
     if (formulario.password.length < 8) {
       setError("La contraseña debe tener al menos 8 caracteres.");
+      return;
+    }
+
+    // La contraseña debe tener mayúscula, minúscula y número.
+    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/.test(formulario.password)) {
+      setError("La contraseña debe tener una mayúscula, una minúscula y un número.");
       return;
     }
 
@@ -345,7 +352,7 @@ export default function Registro() {
         {!mostrarVerificacion ? (
           <form onSubmit={manejarSubmit} className="space-y-5" noValidate>
 
-            {/* Campo de nombre: entre 3 y 40 caracteres. */}
+            {/* Campo de nombre: entre 31 y 40 caracteres. */}
             <div>
               <label
                 htmlFor="name"
@@ -359,7 +366,7 @@ export default function Registro() {
                 name="name"
                 type="text"
                 autoComplete="given-name"
-                minLength={3}
+                minLength={31}
                 maxLength={40}
                 value={formulario.name}
                 onChange={manejarCambio}
