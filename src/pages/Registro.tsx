@@ -99,14 +99,14 @@ export default function Registro() {
     const nombreLimpio = formulario.name.trim();
     const apellidoLimpio = formulario.apellido.trim();
 
-    // Nombre: mínimo 3 y máximo 40 caracteres.
-    if (nombreLimpio.length < 3 || nombreLimpio.length > 40) {
-      setError("El nombre debe tener entre 3 y 40 caracteres.");
+    // Nombre: mínimo 31 y máximo 40 caracteres.
+    if (nombreLimpio.length < 31 || nombreLimpio.length > 40) {
+      setError("El nombre debe tener entre 31 y 40 caracteres.");
       return;
     }
 
     // Apellido: mínimo 3 y máximo 40 caracteres.
-    if (apellidoLimpio.length < 3 || apellidoLimpio.length > 40) {
+    if ( apellidoLimpio.length > 40) {
       setError("El apellido debe tener entre 3 y 40 caracteres.");
       return;
     }
