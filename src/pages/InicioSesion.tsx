@@ -1,9 +1,9 @@
-
 import { useState, type SyntheticEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { useAuth } from "../context/AuthContext";
 import type { DatosLogin, Usuario } from "../types/usuario";
 import logoEcoPaws from "../assets/imagenes/logo-ecopaws.jpg";
+import RecuperarPasswordModal from "../components/RecuperarPasswordModal";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000/api";
 
@@ -21,6 +21,7 @@ export default function InicioSesion() {
   const [cuentaSinVerificar, setCuentaSinVerificar] = useState(false);
   const [mensajeReenvio, setMensajeReenvio] = useState<string | null>(null);
   const [reenviando, setReenviando] = useState(false);
+  const [modalRecuperarAbierto, setModalRecuperarAbierto] = useState(false);
 
   const manejarCambio = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -234,8 +235,21 @@ export default function InicioSesion() {
           </button>
         </form>
 
+        {/* Recuperación de contraseña */}
+        <p className="mt-5 text-center text-sm text-zinc-400">
+          Si no recordás tu contraseña,{" "}
+          <button
+            type="button"
+            onClick={() => setModalRecuperarAbierto(true)}
+            className="font-semibold text-amber-500 hover:text-amber-400 underline cursor-pointer transition-colors"
+          >
+            hacé clic aquí
+          </button>
+          .
+        </p>
+
         {/* Pie del formulario */}
-        <p className="mt-6 text-center text-sm text-zinc-400">
+        <p className="mt-3 text-center text-sm text-zinc-400">
           ¿Todavía no tenés cuenta?{" "}
           <Link
             to="/registro"
@@ -245,6 +259,12 @@ export default function InicioSesion() {
           </Link>
         </p>
       </div>
+
+      <RecuperarPasswordModal
+        isOpen={modalRecuperarAbierto}
+        onClose={() => setModalRecuperarAbierto(false)}
+        emailInicial={formulario.email}
+      />
     </section>
   );
 }
