@@ -124,7 +124,7 @@ export default function DetalleMascota() {
               <img
                 src={fotoActual.url}
                 alt={`${mascota.name} - foto ${indiceFoto + 1}`}
-                className="h-full w-full object-cover object-[50%_30%]"
+                className="h-full w-full object-cover object-center"
               />
 
               {fotos.length > 1 && (
