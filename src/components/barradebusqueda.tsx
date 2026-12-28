@@ -22,6 +22,60 @@ export function BarraDeBusqueda({
   onBuscar,
 }: BarraDeBusquedaProps) {
   const [termino, setTermino] = useState("");
+  const [sugerencias, setSugerencias] = useState<Sugerencia[]>([]);
+  const [mostrarLista, setMostrarLista] = useState(false);
+
+     useEffect(() => {
+    const texto = termino.trim();
+    if (texto.length < 2) {
+      setSugerencias([]);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `http://localhost:3000/api/mascotas/autocompletar?q=${encodeURIComponent(texto)}`
+        );
+        if (res.ok) {
+          const data = await res.json();
+          setSugerencias(data);
+          setMostrarLista(true);
+          return;
+        }
+      } catch {
+        const datosPrueba: Sugerencia[] = [
+          { id: "1", nombre: "Firulais", especie: "Perro" },
+          { id: "2", nombre: "Michi", especie: "Gato" },
+          { id: "3", nombre: "Max", especie: "Perro" },
+          { id: "4", nombre: "Luna", especie: "Gato" },
+          { id: "5", nombre: "Rocky", especie: "Perro" },
+          { id: "6", nombre: "Nala", especie: "Gato" },
+          { id: "7", nombre: "Coco", especie: "Conejo" },
+        ];
+        const filtrados = datosPrueba.filter(
+          (m) =>
+            m.nombre.toLowerCase().includes(texto.toLowerCase()) ||
+            m.especie.toLowerCase().includes(texto.toLowerCase())
+        );
+        setSugerencias(filtrados);
+        setMostrarLista(true);
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [termino]);
+
+
+  const seleccionarSugerencia = (sugerencia: Sugerencia) => {
+    setTermino(sugerencia.nombre);
+    setMostrarLista(false);
+    onBuscar({
+      termino: sugerencia.nombre,
+      especie: "todos",
+      edad: "todas",
+    });
+  };
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
