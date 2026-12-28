@@ -82,6 +82,29 @@ type SolicitudExtendida = Omit<Solicitud, 'usuarioId'> & {
   createdAt?: string;
 };
 
+type UnidadEdad = 'años' | 'meses';
+
+const parsearEdad = (age: string): { numero: string; unidad: UnidadEdad } => {
+  const limpio = (age ?? '').trim().toLowerCase();
+  const matchNumero = limpio.match(/\d+/);
+  const numero = matchNumero ? matchNumero[0].slice(0, 2) : '';
+  const unidad: UnidadEdad = limpio.includes('mes') ? 'meses' : 'años';
+  return { numero, unidad };
+};
+
+const formatearEdad = (numero: string, unidad: UnidadEdad): string => {
+  const soloDigitos = numero.replace(/\D/g, '');
+  if (!soloDigitos) return '';
+  const n = Number(soloDigitos);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  if (unidad === 'meses') {
+    const limitado = Math.min(n, 11);
+    return `${limitado} ${limitado === 1 ? 'Mes' : 'Meses'}`;
+  }
+  const limitado = Math.min(n, 20);
+  return `${limitado} ${limitado === 1 ? 'Año' : 'Años'}`;
+};
+
 const FORM_VACIO: FormMascotaState = {
   name: '',
   species: 'perro' as EspecieMascota,
@@ -116,7 +139,10 @@ const obtenerDatosSolicitante = (usuarioId: unknown) => {
   if (usuarioId && typeof usuarioId === 'object') {
     const u = usuarioId as Record<string, unknown>;
     return {
-      nombre: typeof u.name === 'string' ? u.name.trim() : '',
+      nombre: [u.name, u.surname]
+        .filter((p): p is string => typeof p === 'string' && p.trim() !== '')
+        .map((p) => p.trim())
+        .join(' '),
       telefono: typeof u.phone === 'string' ? u.phone.trim() : '',
       email: typeof u.email === 'string' ? u.email.trim() : '',
     };
@@ -132,6 +158,7 @@ export default function Administracion() {
   const [cargando, setCargando] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [generandoHistoria, setGenerandoHistoria] = useState(false);
+  const [unidadEdad, setUnidadEdad] = useState<UnidadEdad>('años');
   const [mensajeIA, setMensajeIA] = useState<string | null>(null);
   const [archivosImagen, setArchivosImagen] = useState<File[]>([]);
   const [subiendoImagen, setSubiendoImagen] = useState(false);
@@ -144,8 +171,13 @@ export default function Administracion() {
   const [form, setForm] = useState<FormMascotaState>(FORM_VACIO);
   const [mascotaAEliminar, setMascotaAEliminar] = useState<Mascota | null>(null);
   const [eliminandoMascota, setEliminandoMascota] = useState(false);
+  const [errorEliminarMascota, setErrorEliminarMascota] = useState<string | null>(null);
   const [solicitudSeleccionada, setSolicitudSeleccionada] =
     useState<SolicitudExtendida | null>(null);
+  const [solicitudAEliminar, setSolicitudAEliminar] =
+    useState<SolicitudExtendida | null>(null);
+  const [eliminandoSolicitud, setEliminandoSolicitud] = useState(false);
+  const [errorEliminarSolicitud, setErrorEliminarSolicitud] = useState<string | null>(null);
 
   const getMascotaId = (m: Mascota) => m._id ?? m.id ?? '';
   const getSolicitudId = (s: Solicitud | SolicitudExtendida) => s._id ?? s.id ?? '';
@@ -210,6 +242,7 @@ export default function Administracion() {
 
   const abrirCrear = () => {
     setEditandoId(null);
+    setUnidadEdad('años');
     setForm(FORM_VACIO);
     limpiarMensajesFormulario();
     setMostrarFormulario(true);
@@ -217,6 +250,7 @@ export default function Administracion() {
 
   const abrirEditar = (m: Mascota) => {
     setEditandoId(getMascotaId(m));
+    setUnidadEdad(parsearEdad(m.age ?? '').unidad);
     setForm({
       name: capitalizarPrimera(m.name ?? ''),
       species: normalizarMinuscula<EspecieMascota>(m.species, 'perro' as EspecieMascota),
@@ -390,6 +424,17 @@ export default function Administracion() {
       setGenerandoHistoria(false);
     }
   };
+ const todosCompletos = Boolean(
+  form.name.trim() &&
+  form.species &&
+  form.sex &&
+  form.age &&
+  form.size &&
+  form.energyLevel &&
+  form.status &&
+  form.images.length > 0 &&
+  form.medicalNotes.trim() !== ''
+);
 
   const handleGuardar = async (e: FormEvent) => {
     e.preventDefault();
@@ -412,6 +457,7 @@ export default function Administracion() {
         ? { url: img.url.trim(), publicId: img.publicId }
         : { url: img.url.trim() }
     );
+    
     const nombreCorregido = capitalizarPrimera(form.name.trim());
     const edadCorregida = capitalizarPalabras(form.age.trim());
     const descripcionCorregida = form.description.trim();
@@ -543,32 +589,82 @@ export default function Administracion() {
   };
 
   const solicitarEliminar = (m: Mascota) => {
-    if (!token) return;
+    if (!token && !usuario) return;
+    setErrorEliminarMascota(null);
     setMascotaAEliminar(m);
   };
 
   const cancelarEliminar = () => {
     if (eliminandoMascota) return;
+    setErrorEliminarMascota(null);
     setMascotaAEliminar(null);
   };
 
   const confirmarEliminar = async () => {
-    if (!mascotaAEliminar || !token) return;
+    if (!mascotaAEliminar) return;
     const id = getMascotaId(mascotaAEliminar);
     setEliminandoMascota(true);
+    setErrorEliminarMascota(null);
     try {
       const res = await fetch(`${API_URL}/mascotas/${id}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setMascotas((prev) => prev.filter((item) => getMascotaId(item) !== id));
         setMascotaAEliminar(null);
+      } else {
+        setErrorEliminarMascota(
+          data.message ||
+            'No se puede eliminar una mascota que tiene solicitudes asociadas.'
+        );
       }
     } catch {
-      // Error de red
+      setErrorEliminarMascota('Error de conexión al intentar eliminar la mascota.');
     } finally {
       setEliminandoMascota(false);
+    }
+  };
+
+  const solicitarEliminarSolicitud = (s: SolicitudExtendida) => {
+    if (!token && !usuario) return;
+    setErrorEliminarSolicitud(null);
+    setSolicitudAEliminar(s);
+  };
+
+  const cancelarEliminarSolicitud = () => {
+    if (eliminandoSolicitud) return;
+    setErrorEliminarSolicitud(null);
+    setSolicitudAEliminar(null);
+  };
+
+  const confirmarEliminarSolicitud = async () => {
+    if (!solicitudAEliminar) return;
+    const id = getSolicitudId(solicitudAEliminar);
+    setEliminandoSolicitud(true);
+    setErrorEliminarSolicitud(null);
+    try {
+      const res = await fetch(`${API_URL}/solicitudes/${id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setSolicitudes((prev) => prev.filter((item) => getSolicitudId(item) !== id));
+        if (solicitudSeleccionada && getSolicitudId(solicitudSeleccionada) === id) {
+          setSolicitudSeleccionada(null);
+        }
+        setSolicitudAEliminar(null);
+      } else {
+        setErrorEliminarSolicitud(data.message || 'No se pudo eliminar la solicitud.');
+      }
+    } catch {
+      setErrorEliminarSolicitud('Error de conexión al intentar eliminar la solicitud.');
+    } finally {
+      setEliminandoSolicitud(false);
     }
   };
 
@@ -594,28 +690,32 @@ export default function Administracion() {
       ) {
         setSolicitudSeleccionada((prev) => (prev ? { ...prev, estado } : null));
       }
-      if (
-        estado === 'aprobada' &&
-        solicitudActual?.tipoSolicitud === 'adopcion' &&
-        solicitudActual.mascotaId
-      ) {
+      if (solicitudActual?.mascotaId) {
         const mascotaId =
           typeof solicitudActual.mascotaId === 'string'
             ? solicitudActual.mascotaId
             : (solicitudActual.mascotaId as { _id?: string })._id ?? '';
         if (mascotaId) {
-          const resMascota = await fetch(`${API_URL}/mascotas/${mascotaId}`, {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({ status: 'adoptada' }),
-          });
-          if (resMascota.ok) {
+          if (estado === 'aprobada') {
+            const nuevoStatus = (
+              solicitudActual.tipoSolicitud === 'transito'
+                ? 'en_transito'
+                : 'adoptada'
+            ) as EstadoMascota;
             setMascotas((prev) =>
               prev.map((m) =>
-                getMascotaId(m) === mascotaId ? { ...m, status: 'Adoptada' } : m
+                getMascotaId(m) === mascotaId ? { ...m, status: nuevoStatus } : m
+              )
+            );
+          } else if (
+            estado === 'rechazada' &&
+            solicitudActual.estado === 'aprobada'
+          ) {
+            setMascotas((prev) =>
+              prev.map((m) =>
+                getMascotaId(m) === mascotaId
+                  ? { ...m, status: 'disponible' as EstadoMascota }
+                  : m
               )
             );
           }
@@ -765,6 +865,7 @@ export default function Administracion() {
                     <input
                       type="text"
                       required
+                      maxLength={50}
                       value={form.name}
                       onChange={(e) =>
                         setForm({ ...form, name: capitalizarPrimera(e.target.value) })
@@ -808,16 +909,46 @@ export default function Administracion() {
                     <label className="block text-sm font-medium text-zinc-300 mb-1">
                       Edad *
                     </label>
-                    <input
-                      type="text"
-                      required
-                      value={form.age}
-                      onChange={(e) =>
-                        setForm({ ...form, age: capitalizarPalabras(e.target.value) })
-                      }
-                      placeholder="Ej: 2 Años"
-                      className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
-                    />
+                    {(() => {
+                      const { numero } = parsearEdad(form.age);
+                      return (
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            required
+                            maxLength={2}
+                            value={numero}
+                            onChange={(e) => {
+                              const soloDigitos = e.target.value.replace(/\D/g, '').slice(0, 2);
+                              setForm({
+                                ...form,
+                                age: soloDigitos ? formatearEdad(soloDigitos, unidadEdad) : '',
+                              });
+                            }}
+                            placeholder={unidadEdad === 'meses' ? '1-11' : '1-20'}
+                            aria-label="Cantidad de edad"
+                            className="w-20 shrink-0 rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
+                          />
+                          <select
+                            value={unidadEdad}
+                            onChange={(e) => {
+                              const nuevaUnidad = e.target.value as UnidadEdad;
+                              setUnidadEdad(nuevaUnidad);
+                              setForm({
+                                ...form,
+                                age: numero ? formatearEdad(numero, nuevaUnidad) : '',
+                              });
+                            }}
+                            aria-label="Unidad de edad"
+                            className="flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                          >
+                            <option value="años">Años</option>
+                            <option value="meses">Meses</option>
+                          </select>
+                        </div>
+                      );
+                    })()}
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-zinc-300 mb-1">
@@ -936,75 +1067,21 @@ export default function Administracion() {
                     </div>
                   </div>
                 )}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <span className="text-xs text-zinc-400">
-                    Generá descripción e historia con el backend a partir de los rasgos cargados.
-                  </span>
-                  <button
-                    type="button"
-                    disabled={generandoHistoria || guardando}
-                    onClick={handleGenerarHistoriaIA}
-                    className="px-4 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-50 text-amber-400 font-semibold text-xs border border-amber-500/30 transition-colors cursor-pointer"
-                  >
-                    {generandoHistoria ? 'Generando...' : 'Generar historia con IA'}
-                  </button>
-                </div>
-                {mensajeIA && (
-                  <p className="text-xs font-medium text-amber-400">{mensajeIA}</p>
-                )}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+             <div className="grid grid-cols-1 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-zinc-300 mb-1">
-                      Descripción *
-                    </label>
-                    <textarea
-                      required
-                      rows={3}
-                      value={form.description}
-                      onChange={(e) => setForm({ ...form, description: e.target.value })}
-                      placeholder="Resumen breve de la mascota..."
-                      className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-zinc-300 mb-1">
-                      Historia *
-                    </label>
-                    <textarea
-                      required
-                      rows={3}
-                      value={form.story}
-                      onChange={(e) => setForm({ ...form, story: e.target.value })}
-                      placeholder="Historia de rescate y personalidad..."
-                      className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-zinc-300 mb-1">
-                      Notas médicas
+                      Notas médicas *
                     </label>
                     <input
                       type="text"
+                      maxLength={300}
                       value={form.medicalNotes}
                       onChange={(e) => setForm({ ...form, medicalNotes: e.target.value })}
                       placeholder="Ej: Control al día, sin alergias"
                       className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
                     />
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-zinc-300 mb-1">
-                      Refugio (ID)
-                    </label>
-                    <input
-                      type="text"
-                      value={form.shelter}
-                      onChange={(e) => setForm({ ...form, shelter: e.target.value })}
-                      placeholder={usuario?._id || 'ID del refugio'}
-                      className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
-                    />
-                  </div>
+                  
                 </div>
                 <div className="flex flex-wrap gap-6 pt-1 text-sm text-zinc-300">
                   <label className="flex items-center gap-2 cursor-pointer">
@@ -1044,7 +1121,50 @@ export default function Administracion() {
                     Desparasitado
                   </label>
                 </div>
+                {mensajeIA && (
+                  <p className="text-xs font-medium text-amber-400">{mensajeIA}</p>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-300 mb-1">
+                      Descripción *
+                    </label>
+                    <textarea
+                      required
+                      rows={3}
+                      value={form.description}
+                      onChange={(e) => setForm({ ...form, description: e.target.value })}
+                      placeholder="Resumen breve de la mascota..."
+                      className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-300 mb-1">
+                      Historia *
+                    </label>
+                    <textarea
+                      required
+                      rows={3}
+                      value={form.story}
+                      onChange={(e) => setForm({ ...form, story: e.target.value })}
+                      placeholder="Historia de rescate y personalidad..."
+                      className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                </div>
                 <div className="flex justify-end gap-3 pt-2">
+              
+              
+                  <button
+                    type="button"
+                    disabled={!todosCompletos || generandoHistoria || guardando}
+
+                    onClick={handleGenerarHistoriaIA}
+                    className="px-4 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-50 text-amber-400 font-semibold text-xs border border-amber-500/30 transition-colors cursor-pointer"
+                  >
+                    {generandoHistoria ? 'Generando...' : 'Generar historia con IA'}
+                  </button>
+                
                   <button
                     type="button"
                     onClick={() => setMostrarFormulario(false)}
@@ -1097,6 +1217,7 @@ export default function Administracion() {
                   {mascotasFiltradas.map((m) => {
                     const id = getMascotaId(m);
                     const totalFotos = Array.isArray(m.images) ? m.images.length : 0;
+                  
                     return (
                       <tr key={id} className="hover:bg-zinc-800/40">
                         <td className="px-4 py-3 font-semibold text-white">{m.name}</td>
@@ -1105,28 +1226,32 @@ export default function Administracion() {
                         <td className="px-4 py-3 text-zinc-400">{totalFotos}</td>
                         <td className="px-4 py-3">
                           <span
-                            className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badgeStatus(
+                            className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${badgeStatus(
                               m.status
                             )}`}
                           >
-                            {m.status}
+                            {String(m.status).toLowerCase() === 'en_transito'
+                              ? 'En tránsito'
+                              : m.status}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right space-x-2">
-                          <button
-                            type="button"
-                            onClick={() => abrirEditar(m)}
-                            className="px-3 py-1 rounded-lg border border-zinc-700 text-xs font-semibold text-zinc-200 hover:border-amber-500 hover:text-amber-400 cursor-pointer"
-                          >
-                            Editar
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => solicitarEliminar(m)}
-                            className="px-3 py-1 rounded-lg border border-rose-500/40 text-xs font-semibold text-rose-400 hover:bg-rose-500/15 cursor-pointer"
-                          >
-                            Eliminar
-                          </button>
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex justify-end gap-2 whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => abrirEditar(m)}
+                              className="px-3 py-1 rounded-lg border border-zinc-700 text-xs font-semibold text-zinc-200 hover:border-amber-500 hover:text-amber-400 cursor-pointer"
+                            >
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => solicitarEliminar(m)}
+                              className="px-3 py-1 rounded-lg border border-rose-500/40 text-xs font-semibold text-rose-400 hover:bg-rose-500/15 cursor-pointer"
+                            >
+                              Eliminar
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -1202,17 +1327,26 @@ export default function Administracion() {
                             </button>
                             <button
                               type="button"
+                              disabled={s.estado === 'aprobada'}
                               onClick={() => cambiarEstadoSolicitud(id, 'aprobada')}
-                              className="px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/25 cursor-pointer"
+                              className="px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/25 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
                             >
                               Aprobar
                             </button>
                             <button
                               type="button"
+                              disabled={s.estado === 'rechazada'}
                               onClick={() => cambiarEstadoSolicitud(id, 'rechazada')}
-                              className="px-3 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-xs font-semibold text-rose-400 hover:bg-rose-500/25 cursor-pointer"
+                              className="px-3 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-xs font-semibold text-rose-400 hover:bg-rose-500/25 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
                             >
                               Rechazar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => solicitarEliminarSolicitud(s)}
+                              className="px-3 py-1 rounded-lg border border-zinc-700 text-xs font-semibold text-zinc-300 hover:border-rose-500/50 hover:bg-rose-500/15 hover:text-rose-400 cursor-pointer"
+                            >
+                              Eliminar
                             </button>
                           </div>
                         </td>
@@ -1347,30 +1481,113 @@ export default function Administracion() {
       })()}
 
       {mascotaAEliminar && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
-          <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl space-y-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4"
+          onClick={cancelarEliminar}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
             <h3 className="text-lg font-bold text-white">Eliminar mascota</h3>
             <p className="text-sm text-zinc-300">
               ¿Seguro que querés eliminar a{' '}
               <span className="font-semibold text-amber-400">{mascotaAEliminar.name}</span>?
               Esta acción no se puede deshacer.
             </p>
-            <div className="flex justify-end gap-3 pt-2">
+
+            {errorEliminarMascota && (
+              <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs leading-relaxed text-rose-300 space-y-1">
+                <p className="font-semibold text-rose-200">{errorEliminarMascota}</p>
+                {errorEliminarMascota.toLowerCase().includes('solicitud') && (
+                  <p className="text-rose-300/80">
+                    Primero eliminá sus solicitudes desde la pestaña «Solicitudes» para poder borrarla.
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div className="flex flex-wrap justify-end gap-3 pt-2">
               <button
                 type="button"
                 disabled={eliminandoMascota}
                 onClick={cancelarEliminar}
                 className="px-4 py-2 rounded-xl border border-zinc-700 text-sm font-semibold text-zinc-300 hover:bg-zinc-800 cursor-pointer"
               >
+                {errorEliminarMascota ? 'Cerrar' : 'Cancelar'}
+              </button>
+              {errorEliminarMascota?.toLowerCase().includes('solicitud') ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    cancelarEliminar();
+                    setPestanaActiva('solicitudes');
+                  }}
+                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-sm font-bold text-zinc-950 cursor-pointer"
+                >
+                  Ir a Solicitudes
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={eliminandoMascota}
+                  onClick={confirmarEliminar}
+                  className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 disabled:opacity-50 text-sm font-bold text-white cursor-pointer"
+                >
+                  {eliminandoMascota ? 'Eliminando...' : 'Eliminar'}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {solicitudAEliminar && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4"
+          onClick={cancelarEliminarSolicitud}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-bold text-white">Eliminar solicitud</h3>
+            <p className="text-sm text-zinc-300">
+              ¿Seguro que querés eliminar la solicitud de{' '}
+              <span className="font-semibold text-amber-400 capitalize">
+                {solicitudAEliminar.tipoSolicitud}
+              </span>{' '}
+              para{' '}
+              <span className="font-semibold text-amber-400">
+                {solicitudAEliminar.mascotaId
+                  ? obtenerNombreMascota(solicitudAEliminar.mascotaId)
+                  : 'esta mascota'}
+              </span>
+              ? Esta acción no se puede deshacer.
+            </p>
+
+            {errorEliminarSolicitud && (
+              <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-300">
+                {errorEliminarSolicitud}
+              </div>
+            )}
+
+            <div className="flex flex-wrap justify-end gap-3 pt-2">
+              <button
+                type="button"
+                disabled={eliminandoSolicitud}
+                onClick={cancelarEliminarSolicitud}
+                className="px-4 py-2 rounded-xl border border-zinc-700 text-sm font-semibold text-zinc-300 hover:bg-zinc-800 cursor-pointer"
+              >
                 Cancelar
               </button>
               <button
                 type="button"
-                disabled={eliminandoMascota}
-                onClick={confirmarEliminar}
+                disabled={eliminandoSolicitud}
+                onClick={confirmarEliminarSolicitud}
                 className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 disabled:opacity-50 text-sm font-bold text-white cursor-pointer"
               >
-                {eliminandoMascota ? 'Eliminando...' : 'Eliminar'}
+                {eliminandoSolicitud ? 'Eliminando...' : 'Eliminar'}
               </button>
             </div>
           </div>
