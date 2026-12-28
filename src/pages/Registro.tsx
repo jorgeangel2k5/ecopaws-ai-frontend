@@ -47,8 +47,8 @@ export default function Registro() {
 
     const nombre = formulario.name.trim();
 
-    if (nombre.length < 3) {
-      nuevosErrores.name = "El nombre debe tener al menos 3 caracteres.";
+    if (nombre.length < 2) {
+      nuevosErrores.name = "El nombre debe tener al menos 2 caracteres.";
     }
     const apellido = formulario.surname.trim();
 
@@ -169,6 +169,7 @@ export default function Registro() {
         },
         body: JSON.stringify({
           name: formulario.name.trim(),
+          surname: formulario.surname.trim(),
           phone: formulario.phone.trim(),
           email: formulario.email.trim().toLowerCase(),
           password: formulario.password,
@@ -178,12 +179,14 @@ export default function Registro() {
       const data = await respuesta.json();
 
       if (!respuesta.ok || !data.ok) {
+        const primerErrorValidacion = data.errors
+          ? (Object.values(data.errors)[0] as { msg?: string })?.msg
+          : "";
         const mensaje =
+          primerErrorValidacion ||
           data.mensaje ||
           data.message ||
           data.error ||
-          data.errores?.[0]?.msg ||
-          data.errors?.[0]?.msg ||
           "No se pudo completar el registro.";
 
         setError(mensaje);
