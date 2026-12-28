@@ -6,6 +6,12 @@ export interface FiltrosBusqueda {  // AGREGAR MAS OPCIONES O CAMBIARLAS DEL FIL
   edad: string;
 }
 
+interface Sugerencia {
+  id: string | number;
+  nombre: string;
+  especie: string;
+}
+
 interface BarraDeBusquedaProps {
   placeholder?: string;
   onBuscar: (filtros: FiltrosBusqueda) => void;
