@@ -82,6 +82,29 @@ type SolicitudExtendida = Omit<Solicitud, 'usuarioId'> & {
   createdAt?: string;
 };
 
+type UnidadEdad = 'años' | 'meses';
+
+const parsearEdad = (age: string): { numero: string; unidad: UnidadEdad } => {
+  const limpio = (age ?? '').trim().toLowerCase();
+  const matchNumero = limpio.match(/\d+/);
+  const numero = matchNumero ? matchNumero[0].slice(0, 2) : '';
+  const unidad: UnidadEdad = limpio.includes('mes') ? 'meses' : 'años';
+  return { numero, unidad };
+};
+
+const formatearEdad = (numero: string, unidad: UnidadEdad): string => {
+  const soloDigitos = numero.replace(/\D/g, '');
+  if (!soloDigitos) return '';
+  const n = Number(soloDigitos);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  if (unidad === 'meses') {
+    const limitado = Math.min(n, 11);
+    return `${limitado} ${limitado === 1 ? 'Mes' : 'Meses'}`;
+  }
+  const limitado = Math.min(n, 20);
+  return `${limitado} ${limitado === 1 ? 'Año' : 'Años'}`;
+};
+
 const FORM_VACIO: FormMascotaState = {
   name: '',
   species: 'perro' as EspecieMascota,
@@ -135,6 +158,7 @@ export default function Administracion() {
   const [cargando, setCargando] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [generandoHistoria, setGenerandoHistoria] = useState(false);
+  const [unidadEdad, setUnidadEdad] = useState<UnidadEdad>('años');
   const [mensajeIA, setMensajeIA] = useState<string | null>(null);
   const [archivosImagen, setArchivosImagen] = useState<File[]>([]);
   const [subiendoImagen, setSubiendoImagen] = useState(false);
@@ -218,6 +242,7 @@ export default function Administracion() {
 
   const abrirCrear = () => {
     setEditandoId(null);
+    setUnidadEdad('años');
     setForm(FORM_VACIO);
     limpiarMensajesFormulario();
     setMostrarFormulario(true);
@@ -225,6 +250,7 @@ export default function Administracion() {
 
   const abrirEditar = (m: Mascota) => {
     setEditandoId(getMascotaId(m));
+    setUnidadEdad(parsearEdad(m.age ?? '').unidad);
     setForm({
       name: capitalizarPrimera(m.name ?? ''),
       species: normalizarMinuscula<EspecieMascota>(m.species, 'perro' as EspecieMascota),
@@ -883,16 +909,46 @@ export default function Administracion() {
                     <label className="block text-sm font-medium text-zinc-300 mb-1">
                       Edad *
                     </label>
-                    <input
-                      type="text"
-                      required
-                      value={form.age}
-                      onChange={(e) =>
-                        setForm({ ...form, age: capitalizarPalabras(e.target.value) })
-                      }
-                      placeholder="Ej: 2 Años"
-                      className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
-                    />
+                    {(() => {
+                      const { numero } = parsearEdad(form.age);
+                      return (
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            required
+                            maxLength={2}
+                            value={numero}
+                            onChange={(e) => {
+                              const soloDigitos = e.target.value.replace(/\D/g, '').slice(0, 2);
+                              setForm({
+                                ...form,
+                                age: soloDigitos ? formatearEdad(soloDigitos, unidadEdad) : '',
+                              });
+                            }}
+                            placeholder={unidadEdad === 'meses' ? '1-11' : '1-20'}
+                            aria-label="Cantidad de edad"
+                            className="w-20 shrink-0 rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
+                          />
+                          <select
+                            value={unidadEdad}
+                            onChange={(e) => {
+                              const nuevaUnidad = e.target.value as UnidadEdad;
+                              setUnidadEdad(nuevaUnidad);
+                              setForm({
+                                ...form,
+                                age: numero ? formatearEdad(numero, nuevaUnidad) : '',
+                              });
+                            }}
+                            aria-label="Unidad de edad"
+                            className="flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                          >
+                            <option value="años">Años</option>
+                            <option value="meses">Meses</option>
+                          </select>
+                        </div>
+                      );
+                    })()}
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-zinc-300 mb-1">
@@ -1027,40 +1083,6 @@ export default function Administracion() {
                   </div>
                   
                 </div>
-                {mensajeIA && (
-                  <p className="text-xs font-medium text-amber-400">{mensajeIA}</p>
-                )}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-zinc-300 mb-1">
-                      Descripción *
-                    </label>
-                    <textarea
-                      required
-                      rows={3}
-                      maxLength={600}
-                      value={form.description}
-                      onChange={(e) => setForm({ ...form, description: e.target.value })}
-                      placeholder="Resumen breve de la mascota..."
-                      className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-zinc-300 mb-1">
-                      Historia *
-                    </label>
-                    <textarea
-                      required
-                      rows={3}
-                      maxLength={2000}
-                      value={form.story}
-                      onChange={(e) => setForm({ ...form, story: e.target.value })}
-                      placeholder="Historia de rescate y personalidad..."
-                      className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
-                    />
-                  </div>
-                </div>
-            
                 <div className="flex flex-wrap gap-6 pt-1 text-sm text-zinc-300">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -1099,7 +1121,38 @@ export default function Administracion() {
                     Desparasitado
                   </label>
                 </div>
-                <div className="flex flex-wrap justify-end gap-3 pt-2">
+                {mensajeIA && (
+                  <p className="text-xs font-medium text-amber-400">{mensajeIA}</p>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-300 mb-1">
+                      Descripción *
+                    </label>
+                    <textarea
+                      required
+                      rows={3}
+                      value={form.description}
+                      onChange={(e) => setForm({ ...form, description: e.target.value })}
+                      placeholder="Resumen breve de la mascota..."
+                      className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-300 mb-1">
+                      Historia *
+                    </label>
+                    <textarea
+                      required
+                      rows={3}
+                      value={form.story}
+                      onChange={(e) => setForm({ ...form, story: e.target.value })}
+                      placeholder="Historia de rescate y personalidad..."
+                      className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end gap-3 pt-2">
               
               
                   <button
