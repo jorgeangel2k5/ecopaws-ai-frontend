@@ -1154,8 +1154,6 @@ export default function Administracion() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-800">
-               
-                    );
                   {mascotasFiltradas.map((m) => {
                     const id = getMascotaId(m);
                     const totalFotos = Array.isArray(m.images) ? m.images.length : 0;

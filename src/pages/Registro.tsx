@@ -110,7 +110,7 @@ export default function Registro() {
 
     if (name === "name" || name === "surname") {
       nuevoValor = value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s'-]/g, "");
-      nuevoValor = nuevoValor.slice(0, 40);
+      nuevoValor = nuevoValor.slice(0, 24);
     }
 
     if (name === "phone") {
@@ -168,7 +168,7 @@ export default function Registro() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          name: formulario.name.trim(),
+          name: `${formulario.name.trim()} ${formulario.surname.trim()}`.trim(),
           phone: formulario.phone.trim(),
           email: formulario.email.trim().toLowerCase(),
           password: formulario.password,
@@ -178,12 +178,14 @@ export default function Registro() {
       const data = await respuesta.json();
 
       if (!respuesta.ok || !data.ok) {
+        const primerErrorValidacion = data.errors
+          ? (Object.values(data.errors)[0] as { msg?: string })?.msg
+          : "";
         const mensaje =
+          primerErrorValidacion ||
           data.mensaje ||
           data.message ||
           data.error ||
-          data.errores?.[0]?.msg ||
-          data.errors?.[0]?.msg ||
           "No se pudo completar el registro.";
 
         setError(mensaje);
@@ -352,7 +354,7 @@ export default function Registro() {
                 id="name"
                 name="name"
                 type="text"
-                maxLength={40}
+                maxLength={24}
                 autoComplete="given-name"
                 value={formulario.name}
                 onChange={manejarCambio}
@@ -379,7 +381,7 @@ export default function Registro() {
                 name="surname"
                 type="text"
                 autoComplete="family-name"
-                maxLength={40}
+                maxLength={24}
                 value={formulario.surname}
                 onChange={manejarCambio}
                 placeholder="Ingresá tu apellido"
