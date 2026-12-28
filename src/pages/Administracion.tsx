@@ -839,6 +839,7 @@ export default function Administracion() {
                     <input
                       type="text"
                       required
+                      maxLength={50}
                       value={form.name}
                       onChange={(e) =>
                         setForm({ ...form, name: capitalizarPrimera(e.target.value) })
@@ -1017,6 +1018,7 @@ export default function Administracion() {
                     </label>
                     <input
                       type="text"
+                      maxLength={300}
                       value={form.medicalNotes}
                       onChange={(e) => setForm({ ...form, medicalNotes: e.target.value })}
                       placeholder="Ej: Control al día, sin alergias"
@@ -1036,6 +1038,7 @@ export default function Administracion() {
                     <textarea
                       required
                       rows={3}
+                      maxLength={600}
                       value={form.description}
                       onChange={(e) => setForm({ ...form, description: e.target.value })}
                       placeholder="Resumen breve de la mascota..."
@@ -1049,6 +1052,7 @@ export default function Administracion() {
                     <textarea
                       required
                       rows={3}
+                      maxLength={2000}
                       value={form.story}
                       onChange={(e) => setForm({ ...form, story: e.target.value })}
                       placeholder="Historia de rescate y personalidad..."
@@ -1095,7 +1099,7 @@ export default function Administracion() {
                     Desparasitado
                   </label>
                 </div>
-                <div className="flex justify-end gap-3 pt-2">
+                <div className="flex flex-wrap justify-end gap-3 pt-2">
               
               
                   <button
@@ -1178,21 +1182,23 @@ export default function Administracion() {
                               : m.status}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right space-x-2">
-                          <button
-                            type="button"
-                            onClick={() => abrirEditar(m)}
-                            className="px-3 py-1 rounded-lg border border-zinc-700 text-xs font-semibold text-zinc-200 hover:border-amber-500 hover:text-amber-400 cursor-pointer"
-                          >
-                            Editar
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => solicitarEliminar(m)}
-                            className="px-3 py-1 rounded-lg border border-rose-500/40 text-xs font-semibold text-rose-400 hover:bg-rose-500/15 cursor-pointer"
-                          >
-                            Eliminar
-                          </button>
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex justify-end gap-2 whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => abrirEditar(m)}
+                              className="px-3 py-1 rounded-lg border border-zinc-700 text-xs font-semibold text-zinc-200 hover:border-amber-500 hover:text-amber-400 cursor-pointer"
+                            >
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => solicitarEliminar(m)}
+                              className="px-3 py-1 rounded-lg border border-rose-500/40 text-xs font-semibold text-rose-400 hover:bg-rose-500/15 cursor-pointer"
+                            >
+                              Eliminar
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -1448,7 +1454,7 @@ export default function Administracion() {
               </div>
             )}
 
-            <div className="flex justify-end gap-3 pt-2">
+            <div className="flex flex-wrap justify-end gap-3 pt-2">
               <button
                 type="button"
                 disabled={eliminandoMascota}
@@ -1513,7 +1519,7 @@ export default function Administracion() {
               </div>
             )}
 
-            <div className="flex justify-end gap-3 pt-2">
+            <div className="flex flex-wrap justify-end gap-3 pt-2">
               <button
                 type="button"
                 disabled={eliminandoSolicitud}

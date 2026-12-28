@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import logoEcoPaws from "../assets/imagenes/logo-ecopaws.jpg";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000/api";
+const STORAGE_KEY_VERIFICACION = "registro_pendiente_email";
 
 interface DatosFormulario {
   name: string;
@@ -37,7 +38,15 @@ export default function Registro() {
     Partial<Record<keyof DatosFormulario, string>>
   >({});
 
-  const [mostrarVerificacion, setMostrarVerificacion] = useState(false);
+  const emailGuardado =
+    typeof window !== "undefined"
+      ? localStorage.getItem(STORAGE_KEY_VERIFICACION) || ""
+      : "";
+
+  const [mostrarVerificacion, setMostrarVerificacion] = useState(
+    Boolean(emailGuardado),
+  );
+  const [emailPendiente, setEmailPendiente] = useState(emailGuardado);
   const [codigo, setCodigo] = useState("");
   const [verificando, setVerificando] = useState(false);
   const [reenviando, setReenviando] = useState(false);
@@ -193,6 +202,9 @@ export default function Registro() {
         return;
       }
 
+      const emailRegistrado = formulario.email.trim().toLowerCase();
+      localStorage.setItem(STORAGE_KEY_VERIFICACION, emailRegistrado);
+      setEmailPendiente(emailRegistrado);
       setMostrarVerificacion(true);
       setMensajeExito(
         data.mensaje ||
@@ -211,8 +223,10 @@ export default function Registro() {
     setError("");
     setMensajeExito("");
 
-    if (!formulario.email.trim()) {
-      setError("No se encontró el correo electrónico.");
+    const emailAVerificar = emailPendiente.trim().toLowerCase();
+
+    if (!emailAVerificar || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAVerificar)) {
+      setError("Ingresá un correo electrónico válido.");
       return;
     }
 
@@ -230,7 +244,7 @@ export default function Registro() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          email: formulario.email.trim().toLowerCase(),
+          email: emailAVerificar,
           verificationCode: codigo,
         }),
       });
@@ -247,8 +261,10 @@ export default function Registro() {
         return;
       }
 
-      const correoVerificado = formulario.email.trim().toLowerCase();
+      const correoVerificado = emailAVerificar;
 
+      localStorage.removeItem(STORAGE_KEY_VERIFICACION);
+      setEmailPendiente("");
       setFormulario(FORMULARIO_INICIAL);
       setMostrarPassword(false);
       setCodigo("");
@@ -270,6 +286,13 @@ export default function Registro() {
   const manejarReenvioCodigo = async () => {
     setError("");
     setMensajeExito("");
+
+    const emailAReenviar = emailPendiente.trim().toLowerCase();
+    if (!emailAReenviar || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAReenviar)) {
+      setError("Ingresá un correo electrónico válido para reenviar el código.");
+      return;
+    }
+
     setReenviando(true);
 
     try {
@@ -279,7 +302,7 @@ export default function Registro() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          email: formulario.email.trim().toLowerCase(),
+          email: emailAReenviar,
         }),
       });
 
@@ -520,7 +543,35 @@ export default function Registro() {
             </button>
           </form>
         ) : (
-          <form onSubmit={manejarVerificacion} className="space-y-5">
+          <form onSubmit={manejarVerificacion} className="space-y-5" noValidate>
+            <div>
+              <label
+                htmlFor="emailPendiente"
+                className="block text-sm font-medium text-zinc-300 mb-1.5"
+              >
+                Correo electrónico
+              </label>
+
+              <input
+                id="emailPendiente"
+                type="email"
+                maxLength={100}
+                value={emailPendiente}
+                onChange={(e) => {
+                  const valor = e.target.value;
+                  setEmailPendiente(valor);
+                  if (valor.trim()) {
+                    localStorage.setItem(STORAGE_KEY_VERIFICACION, valor.trim().toLowerCase());
+                  } else {
+                    localStorage.removeItem(STORAGE_KEY_VERIFICACION);
+                  }
+                  setError("");
+                }}
+                placeholder="tu@correo.com"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+              />
+            </div>
+
             <div>
               <label
                 htmlFor="codigo"
@@ -557,11 +608,44 @@ export default function Registro() {
               type="button"
               onClick={manejarReenvioCodigo}
               disabled={reenviando}
-              className="w-full border border-zinc-700 hover:border-amber-500 text-zinc-300 hover:text-amber-500 font-semibold text-sm px-5 py-3 rounded-xl transition-colors disabled:opacity-50"
+              className="w-full border border-zinc-700 hover:border-amber-500 text-zinc-300 hover:text-amber-500 font-semibold text-sm px-5 py-3 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
             >
               {reenviando ? "Reenviando código..." : "Reenviar código"}
             </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                localStorage.removeItem(STORAGE_KEY_VERIFICACION);
+                setEmailPendiente("");
+                setCodigo("");
+                setError("");
+                setMensajeExito("");
+                setMostrarVerificacion(false);
+              }}
+              className="w-full text-xs font-medium text-zinc-400 hover:text-amber-400 transition-colors cursor-pointer"
+            >
+              Volver al registro / usar otro correo
+            </button>
           </form>
+        )}
+
+        {!mostrarVerificacion && (
+          <p className="mt-4 text-center text-xs text-zinc-400">
+            ¿Ya te registraste y no verificaste tu correo?{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setError("");
+                setMensajeExito("");
+                setEmailPendiente(formulario.email.trim().toLowerCase());
+                setMostrarVerificacion(true);
+              }}
+              className="font-semibold text-amber-500 hover:text-amber-400 transition-colors cursor-pointer"
+            >
+              Ingresar código
+            </button>
+          </p>
         )}
 
         <p className="mt-6 text-center text-sm text-zinc-400">
