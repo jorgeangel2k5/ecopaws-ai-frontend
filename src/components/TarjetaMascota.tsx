@@ -44,11 +44,13 @@ export default function TarjetaMascota({ mascota }: Props) {
 
   return (
     <article className="flex h-full min-h-[440px] flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 text-white shadow-xl transition duration-300 hover:-translate-y-1 hover:border-amber-500/40 hover:shadow-2xl">
-      <img
-        src={imagenUrl}
-        alt={capitalizarPalabras(mascota.name)}
-        className="h-56 w-full shrink-0 object-cover"
-      />
+      <div className="h-72 w-full shrink-0 overflow-hidden bg-zinc-950">
+        <img
+          src={imagenUrl}
+          alt={capitalizarPalabras(mascota.name)}
+          className="h-full w-full object-cover object-center transition duration-300 hover:scale-105"
+        />
+      </div>
 
       <div className="flex flex-1 flex-col justify-between gap-4 p-5">
         <div className="space-y-3">
