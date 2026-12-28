@@ -47,8 +47,8 @@ export default function Registro() {
 
     const nombre = formulario.name.trim();
 
-    if (nombre.length < 3) {
-      nuevosErrores.name = "El nombre debe tener al menos 3 caracteres.";
+    if (nombre.length < 2) {
+      nuevosErrores.name = "El nombre debe tener al menos 2 caracteres.";
     }
     const apellido = formulario.surname.trim();
 
@@ -110,7 +110,7 @@ export default function Registro() {
 
     if (name === "name" || name === "surname") {
       nuevoValor = value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s'-]/g, "");
-      nuevoValor = nuevoValor.slice(0, 24);
+      nuevoValor = nuevoValor.slice(0, 40);
     }
 
     if (name === "phone") {
@@ -168,7 +168,8 @@ export default function Registro() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          name: `${formulario.name.trim()} ${formulario.surname.trim()}`.trim(),
+          name: formulario.name.trim(),
+          surname: formulario.surname.trim(),
           phone: formulario.phone.trim(),
           email: formulario.email.trim().toLowerCase(),
           password: formulario.password,
@@ -354,7 +355,7 @@ export default function Registro() {
                 id="name"
                 name="name"
                 type="text"
-                maxLength={24}
+                maxLength={40}
                 autoComplete="given-name"
                 value={formulario.name}
                 onChange={manejarCambio}
@@ -381,7 +382,7 @@ export default function Registro() {
                 name="surname"
                 type="text"
                 autoComplete="family-name"
-                maxLength={24}
+                maxLength={40}
                 value={formulario.surname}
                 onChange={manejarCambio}
                 placeholder="Ingresá tu apellido"

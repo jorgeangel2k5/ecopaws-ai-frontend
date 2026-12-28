@@ -116,7 +116,10 @@ const obtenerDatosSolicitante = (usuarioId: unknown) => {
   if (usuarioId && typeof usuarioId === 'object') {
     const u = usuarioId as Record<string, unknown>;
     return {
-      nombre: typeof u.name === 'string' ? u.name.trim() : '',
+      nombre: [u.name, u.surname]
+        .filter((p): p is string => typeof p === 'string' && p.trim() !== '')
+        .map((p) => p.trim())
+        .join(' '),
       telefono: typeof u.phone === 'string' ? u.phone.trim() : '',
       email: typeof u.email === 'string' ? u.email.trim() : '',
     };

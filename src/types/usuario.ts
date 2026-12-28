@@ -1,6 +1,7 @@
 export interface Usuario {
   _id: string;
   name: string;
+  surname?: string;
   phone: string;
   email: string;
   role: "usuario" | "admin";
@@ -16,6 +17,7 @@ export interface DatosLogin {
 
 export interface DatosRegistro {
   name: string;
+  surname: string;
   phone: string;
   email: string;
   password: string;
