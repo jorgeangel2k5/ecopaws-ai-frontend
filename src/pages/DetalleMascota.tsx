@@ -92,14 +92,6 @@ export default function DetalleMascota() {
   const irSiguiente = () =>
     setIndiceFoto((prev) => (prev === fotos.length - 1 ? 0 : prev + 1));
 
-  const shelter = mascota.shelter as string | { name?: string } | undefined;
-  const nombreRefugio =
-    typeof shelter === 'object' && shelter?.name
-      ? shelter.name
-      : typeof shelter === 'string' && shelter.trim()
-        ? shelter
-        : 'Refugio EcoPaws';
-
   const estaDisponible = String(mascota.status).toLowerCase() === 'disponible';
 
   const datosClave = [
@@ -128,11 +120,11 @@ export default function DetalleMascota() {
         {/* Columna izquierda: Foto + Ficha médica */}
         <div className="space-y-5 lg:col-span-5">
           <div className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900 p-3 shadow-xl">
-            <div className="relative overflow-hidden rounded-2xl bg-zinc-950">
+            <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-zinc-950">
               <img
                 src={fotoActual.url}
                 alt={`${mascota.name} - foto ${indiceFoto + 1}`}
-                className="aspect-4/3 w-full object-cover"
+                className="h-full w-full object-cover object-[50%_30%]"
               />
 
               {fotos.length > 1 && (
@@ -187,9 +179,6 @@ export default function DetalleMascota() {
           <div className="rounded-3xl border border-zinc-800 bg-zinc-900 p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-bold text-white">Ficha médica</h2>
-              <span className="text-xs text-zinc-400">
-                Refugio: <strong className="text-amber-400">{nombreRefugio}</strong>
-              </span>
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -215,7 +204,6 @@ export default function DetalleMascota() {
             )}
           </div>
         </div>
-
         {/* Columna derecha: Datos principales, historia y botón de acción */}
         <div className="rounded-3xl border border-zinc-800 bg-zinc-900 p-6 shadow-xl space-y-6 lg:col-span-7">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-800 pb-5">
