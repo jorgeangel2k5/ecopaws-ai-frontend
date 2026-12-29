@@ -432,6 +432,7 @@ export default function Registro() {
                 type="tel"
                 autoComplete="tel"
                 inputMode="numeric"
+                pattern="[0-9]{10,15}"
                 maxLength={15}
                 value={formulario.phone}
                 onChange={manejarCambio}
